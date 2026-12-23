@@ -197,12 +197,24 @@ export class DeliveryPersistenceService {
       throw new PersistenceError("VALIDATION", "This extra type cannot credit batter runs.");
     }
     const wicket = input.isWicket === true;
-    const metadata = [input.wicketType, input.dismissedPlayerId, input.dismissedEnd];
-    if (wicket && metadata.some((value) => !value)) {
-      throw new PersistenceError("VALIDATION", "Wickets require dismissal metadata.");
+    if (wicket && (!input.wicketType || !input.dismissedPlayerId)) {
+      throw new PersistenceError("VALIDATION", "Wickets require a type and dismissed player.");
     }
-    if (!wicket && metadata.some((value) => value !== undefined)) {
+    if (!wicket && [input.wicketType, input.dismissedPlayerId, input.dismissedEnd]
+      .some((value) => value !== undefined)) {
       throw new PersistenceError("VALIDATION", "Non-wicket deliveries cannot have dismissal metadata.");
+    }
+    const wicketTypes = ["BOWLED", "CAUGHT", "LBW", "RUN_OUT", "STUMPED", "HIT_WICKET"];
+    if (wicket && !wicketTypes.includes(input.wicketType!)) {
+      throw new PersistenceError("VALIDATION", "Unsupported wicket type.");
+    }
+    if (input.wicketType === "RUN_OUT"
+      && input.dismissedEnd !== "STRIKER"
+      && input.dismissedEnd !== "NON_STRIKER") {
+      throw new PersistenceError("VALIDATION", "A run-out requires the dismissed end.");
+    }
+    if (wicket && input.wicketType !== "RUN_OUT" && input.dismissedEnd !== undefined) {
+      throw new PersistenceError("VALIDATION", "Only run-outs carry a dismissed end.");
     }
     if (wicket && input.dismissedPlayerId !== input.strikerId
       && input.dismissedPlayerId !== input.nonStrikerId) {

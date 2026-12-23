@@ -267,4 +267,73 @@ postgresDescribe("PostgreSQL cricket persistence", () => {
       await destroyFixture(fixture);
     }
   });
+
+  it("enforces match-team, squad, participant, and wicket-end database guards", async () => {
+    const fixture = await createFixture();
+    const outsiderTeam = await prisma.team.create({ data: { name: `Outsider ${crypto.randomUUID()}`, shortName: "OUT" } });
+    const outsider = await prisma.player.create({ data: { teamId: outsiderTeam.id, name: "Outsider", role: "BATTER" } });
+    try {
+      await expect(prisma.innings.create({
+        data: {
+          cycleId: fixture.cycleId,
+          inningsNumber: 2,
+          battingTeamId: outsiderTeam.id,
+          bowlingTeamId: fixture.bowlingTeamId,
+          status: InningsStatus.PENDING,
+        },
+      })).rejects.toThrow();
+      await expect(prisma.matchCycle.update({
+        where: { id: fixture.cycleId },
+        data: { winnerTeamId: outsiderTeam.id },
+      })).rejects.toThrow();
+      await expect(prisma.matchSquad.create({
+        data: { matchId: fixture.matchId, playerId: outsider.id, isPlaying: true },
+      })).rejects.toThrow();
+      await expect(prisma.delivery.create({
+        data: {
+          matchId: fixture.matchId,
+          inningsId: fixture.inningsId,
+          overId: fixture.overId,
+          seq: 0n,
+          overNumber: 1,
+          legalBallNumber: 1,
+          strikerId: fixture.strikerId,
+          nonStrikerId: fixture.nonStrikerId,
+          bowlerId: outsider.id,
+          batRuns: 0,
+          extraRuns: 0,
+          extraType: ExtraType.NONE,
+          totalRuns: 0,
+          isLegal: true,
+          isWicket: false,
+        },
+      })).rejects.toThrow();
+      await expect(prisma.delivery.create({
+        data: {
+          matchId: fixture.matchId,
+          inningsId: fixture.inningsId,
+          overId: fixture.overId,
+          seq: 0n,
+          overNumber: 1,
+          legalBallNumber: 1,
+          strikerId: fixture.strikerId,
+          nonStrikerId: fixture.nonStrikerId,
+          bowlerId: fixture.bowlerId,
+          batRuns: 0,
+          extraRuns: 0,
+          extraType: ExtraType.NONE,
+          totalRuns: 0,
+          isLegal: true,
+          isWicket: true,
+          wicketType: "BOWLED",
+          dismissedPlayerId: fixture.strikerId,
+          dismissedEnd: "STRIKER",
+        },
+      })).rejects.toThrow();
+    } finally {
+      await destroyFixture(fixture);
+      await prisma.player.delete({ where: { id: outsider.id } });
+      await prisma.team.delete({ where: { id: outsiderTeam.id } });
+    }
+  });
 });
