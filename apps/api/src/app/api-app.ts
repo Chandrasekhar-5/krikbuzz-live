@@ -1,10 +1,36 @@
+import cors from "cors";
 import express, { type Express } from "express";
+import helmet from "helmet";
 
 import type { ApiDatabaseDependencies } from "./database-dependencies";
 import { AuthService } from "../modules/auth/auth.service";
 import { authErrorHandler, createAuthRouter } from "../modules/auth/auth.routes";
 import { createDashboardRouter } from "../modules/dashboard/dashboard.routes";
+import { MatchService } from "../modules/matches/matches.service";
+import { createMatchesRouter } from "../modules/matches/matches.routes";
+import { createPredictionRouter } from "../modules/predictions/predictions.routes";
+import { PredictionService } from "../modules/cricket/services/prediction.service";
+import { LeaderboardService } from "../modules/leaderboard/leaderboard.service";
+import { createLeaderboardRouter } from "../modules/leaderboard/leaderboard.routes";
 import { type JwtConfig } from "../modules/auth/jwt";
+
+/**
+ * Reads the allowed CORS origins from the environment.
+ *
+ * Returns `false` (no cross-origin access) when `CORS_ORIGIN` is not set,
+ * so the API is secure by default. The deployed frontend origin must be
+ * listed explicitly via `CORS_ORIGIN` (comma-separated).
+ */
+function getCorsOrigin(environment: NodeJS.ProcessEnv = process.env): string[] | false {
+  const raw = environment.CORS_ORIGIN;
+  if (!raw || raw.trim().length === 0) {
+    return false;
+  }
+  return raw
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin): origin is string => origin.length > 0);
+}
 
 export function createApiApp(
   dependencies: Pick<ApiDatabaseDependencies, "prisma">,
@@ -12,8 +38,38 @@ export function createApiApp(
 ): Express {
   const app = express();
   app.use(express.json({ limit: "16kb" }));
+
+  // Security headers (JSON API: CSP not required).
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    }),
+  );
+
+  // Restricted CORS: only origins listed in CORS_ORIGIN may make cross-origin requests.
+  app.use(
+    cors({
+      origin: getCorsOrigin(),
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization"],
+      credentials: false,
+      optionsSuccessStatus: 204,
+    }),
+  );
+
+  // Public health check (no authentication required).
+  app.get("/api/health", (_request, response) => {
+    response.status(200).json({ status: "ok" });
+  });
+
   app.use("/api/auth", createAuthRouter(new AuthService(dependencies.prisma, jwtConfig)));
   app.use("/api/v1/dashboard", createDashboardRouter(jwtConfig));
+  app.use("/api/matches", createMatchesRouter(new MatchService(dependencies.prisma)));
+  app.use(
+    "/api",
+    createPredictionRouter(new PredictionService(dependencies.prisma), jwtConfig),
+  );
+  app.use("/api", createLeaderboardRouter(new LeaderboardService(dependencies.prisma)));
   app.use(authErrorHandler);
   return app;
 }
