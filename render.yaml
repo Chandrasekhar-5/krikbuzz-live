@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: krikbuzz-api
+    env: node
+    rootDir: apps/api
+    buildCommand: pnpm install && pnpm prisma:generate && pnpm build
+    startCommand: node dist/server.js
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
