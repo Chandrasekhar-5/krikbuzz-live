@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import type { PrismaClient } from "../../../../generated/prisma/client";
-import { SimulatorService } from "./simulator.service";
-import { DeliveryPersistenceService } from "./delivery-persistence.service";
+import type { PrismaClient } from "../../../../generated/prisma/client.js";
+import { SimulatorService } from "./simulator.service.js";
+import { DeliveryPersistenceService } from "./delivery-persistence.service.js";
 
 interface MockPrismaClient {
   simulatorLease: {

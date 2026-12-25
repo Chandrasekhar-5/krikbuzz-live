@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { LeaderboardService } from "./leaderboard.service";
+import { LeaderboardService } from "./leaderboard.service.js";
 
 export function createLeaderboardRouter(service: LeaderboardService): Router {
   const router = Router();

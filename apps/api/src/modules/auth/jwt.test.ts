@@ -1,13 +1,13 @@
 import jwt from "jsonwebtoken";
 import { describe, expect, it } from "vitest";
 
-import { AuthError } from "./auth-errors";
+import { AuthError } from "./auth-errors.js";
 import {
   type JwtConfig,
   loadJwtConfig,
   signAccessToken,
   verifyAccessToken,
-} from "./jwt";
+} from "./jwt.js";
 
 const secret = "s".repeat(32);
 const config: JwtConfig = { secret, expiresIn: "15m" };

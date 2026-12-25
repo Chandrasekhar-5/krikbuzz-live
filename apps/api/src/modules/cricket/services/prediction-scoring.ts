@@ -1,4 +1,4 @@
-import { PredictionBucket } from "../../../../generated/prisma/client";
+import { PredictionBucket } from "../../../../generated/prisma/client.js";
 
 export const predictionBucketFromRequest = (
   bucket: "0-5" | "6-10" | "11+",

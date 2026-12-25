@@ -1,9 +1,9 @@
-import { UserRole, type PrismaClient } from "../../../generated/prisma/client";
+import { UserRole, type PrismaClient } from "../../../generated/prisma/client.js";
 
-import { isUniqueConstraintError } from "../cricket/services/persistence-errors";
-import { AuthError } from "./auth-errors";
-import { type JwtConfig, signAccessToken } from "./jwt";
-import { hashPassword, verifyPasswordOrDummy } from "./password";
+import { isUniqueConstraintError } from "../cricket/services/persistence-errors.js";
+import { AuthError } from "./auth-errors.js";
+import { type JwtConfig, signAccessToken } from "./jwt.js";
+import { hashPassword, verifyPasswordOrDummy } from "./password.js";
 
 export interface SignupCredentials {
   name: string;

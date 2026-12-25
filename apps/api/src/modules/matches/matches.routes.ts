@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 
-import { HttpError } from "../auth/auth-errors";
-import { MatchService } from "./matches.service";
+import { HttpError } from "../auth/auth-errors.js";
+import { MatchService } from "./matches.service.js";
 
 const sinceParamSchema = z
   .string()

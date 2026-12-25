@@ -1,6 +1,6 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
 
-import { AuthError } from "./auth-errors";
+import { AuthError } from "./auth-errors.js";
 
 const issuer = "krikbuzz-live";
 const audience = "krikbuzz-live-api";

@@ -1,12 +1,12 @@
 import type { PrismaClient } from "../../generated/prisma/client";
-import { connectDatabase, getPrismaClient, installDatabaseShutdownHooks } from "../db/prisma";
-import { CycleTransitionService } from "../modules/cricket/services/cycle-transition.service";
-import { DeliveryPersistenceService } from "../modules/cricket/services/delivery-persistence.service";
+import { connectDatabase, getPrismaClient, installDatabaseShutdownHooks } from "../db/prisma.js";
+import { CycleTransitionService } from "../modules/cricket/services/cycle-transition.service.js";
+import { DeliveryPersistenceService } from "../modules/cricket/services/delivery-persistence.service.js";
 import {
   PredictionService,
   PredictionSettlementService,
-} from "../modules/cricket/services/prediction.service";
-import { SimulatorService } from "../modules/cricket/services/simulator.service";
+} from "../modules/cricket/services/prediction.service.js";
+import { SimulatorService } from "../modules/cricket/services/simulator.service.js";
 
 /** Dependencies to pass to future route, simulator, and worker modules. */
 export interface ApiDatabaseDependencies {

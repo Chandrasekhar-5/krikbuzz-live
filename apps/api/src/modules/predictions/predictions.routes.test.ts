@@ -3,10 +3,10 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 
-import type { PrismaClient, UserRole } from "../../../generated/prisma/client";
-import { createApiApp } from "../../app/api-app";
-import { PredictionService } from "../cricket/services/prediction.service";
-import { createPredictionRouter } from "./predictions.routes";
+import type { PrismaClient, UserRole } from "../../../generated/prisma/client.js";
+import { createApiApp } from "../../app/api-app.js";
+import { PredictionService } from "../cricket/services/prediction.service.js";
+import { createPredictionRouter } from "./predictions.routes.js";
 
 const jwtConfig = { secret: "a".repeat(32), expiresIn: "1h" };
 

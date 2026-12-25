@@ -1,9 +1,9 @@
 import {
   ExtraType,
   type PrismaClient,
-} from "../../../../generated/prisma/client";
+} from "../../../../generated/prisma/client.js";
 
-import { DeliveryPersistenceService } from "./delivery-persistence.service";
+import { DeliveryPersistenceService } from "./delivery-persistence.service.js";
 
 export interface SimulatorConfig {
   matchId: string;

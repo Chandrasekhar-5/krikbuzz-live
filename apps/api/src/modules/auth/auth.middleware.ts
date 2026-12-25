@@ -1,6 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
-import { type AuthRole, type JwtConfig, verifyAccessToken } from "./jwt";
+import { type AuthRole, type JwtConfig, verifyAccessToken } from "./jwt.js";
 
 export interface AuthenticatedContext {
   userId: string;

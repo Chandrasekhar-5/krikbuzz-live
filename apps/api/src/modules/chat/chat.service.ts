@@ -1,9 +1,9 @@
 import {
   type ChatMessage,
   type PrismaClient,
-} from "../../../generated/prisma/client";
+} from "../../../generated/prisma/client.js";
 
-import { HttpError } from "../auth/auth-errors";
+import { HttpError } from "../auth/auth-errors.js";
 
 export interface ChatMessageInput {
   matchId: string;

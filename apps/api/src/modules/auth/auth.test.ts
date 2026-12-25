@@ -3,12 +3,12 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 
-import { UserRole, type PrismaClient } from "../../../generated/prisma/client";
-import { createApiApp } from "../../app/api-app";
-import { requireAuthentication, requireRoles } from "./auth.middleware";
-import { AuthService } from "./auth.service";
-import { type JwtConfig, signAccessToken, verifyAccessToken } from "./jwt";
-import { verifyPassword } from "./password";
+import { UserRole, type PrismaClient } from "../../../generated/prisma/client.js";
+import { createApiApp } from "../../app/api-app.js";
+import { requireAuthentication, requireRoles } from "./auth.middleware.js";
+import { AuthService } from "./auth.service.js";
+import { type JwtConfig, signAccessToken, verifyAccessToken } from "./jwt.js";
+import { verifyPassword } from "./password.js";
 
 const jwtConfig: JwtConfig = { secret: "a".repeat(32), expiresIn: "1h" };
 

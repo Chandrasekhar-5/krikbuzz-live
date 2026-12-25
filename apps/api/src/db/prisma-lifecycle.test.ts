@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { disconnectDatabase, getPrismaClient } from "./prisma";
+import { disconnectDatabase, getPrismaClient } from "./prisma.js";
 
 describe("process Prisma client", () => {
   afterEach(async () => {

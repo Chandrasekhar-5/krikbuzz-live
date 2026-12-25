@@ -2,9 +2,9 @@ import { Router } from "express";
 import { z } from "zod";
 
 import type { JwtConfig } from "../auth/jwt";
-import { requireAuthentication, requireRoles } from "../auth/auth.middleware";
+import { requireAuthentication, requireRoles } from "../auth/auth.middleware.js";
 import { submitPredictionSchema } from "@krikbuzz/shared";
-import { PredictionService } from "../cricket/services/prediction.service";
+import { PredictionService } from "../cricket/services/prediction.service.js";
 
 export function createPredictionRouter(
   service: PredictionService,

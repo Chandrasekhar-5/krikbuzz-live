@@ -3,8 +3,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
 
-import type { PrismaClient } from "../../../generated/prisma/client";
-import { MatchWebSocketService } from "./matches-ws";
+import type { PrismaClient } from "../../../generated/prisma/client.js";
+import { MatchWebSocketService } from "./matches-ws.js";
 
 interface StoredMatch {
   id: string;

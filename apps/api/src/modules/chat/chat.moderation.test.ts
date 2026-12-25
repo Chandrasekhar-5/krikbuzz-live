@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ChatModerator } from "./chat.moderation";
+import { ChatModerator } from "./chat.moderation.js";
 
 describe("ChatModerator", () => {
   const moderator = new ChatModerator(5, 10_000);

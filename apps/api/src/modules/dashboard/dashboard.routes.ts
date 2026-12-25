@@ -1,7 +1,7 @@
 import { Router } from "express";
 
 import type { JwtConfig } from "../auth/jwt";
-import { requireAuthentication, requireRoles } from "../auth/auth.middleware";
+import { requireAuthentication, requireRoles } from "../auth/auth.middleware.js";
 
 /**
  * Admin dashboard routes.

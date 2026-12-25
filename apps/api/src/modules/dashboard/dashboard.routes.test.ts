@@ -4,8 +4,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
 import type { JwtConfig } from "../auth/jwt";
-import { signAccessToken } from "../auth/jwt";
-import { createDashboardRouter } from "./dashboard.routes";
+import { signAccessToken } from "../auth/jwt.js";
+import { createDashboardRouter } from "./dashboard.routes.js";
 
 const jwtConfig: JwtConfig = { secret: "x".repeat(32), expiresIn: "15m" };
 

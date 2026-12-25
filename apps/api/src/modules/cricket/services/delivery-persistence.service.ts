@@ -4,10 +4,10 @@ import {
   MatchOverStatus,
   type Prisma,
   type PrismaClient,
-} from "../../../../generated/prisma/client";
+} from "../../../../generated/prisma/client.js";
 
-import { lockCurrentMatchOver, lockMatchForCurrentCycle } from "./match-locks";
-import { PersistenceError } from "./persistence-errors";
+import { lockCurrentMatchOver, lockMatchForCurrentCycle } from "./match-locks.js";
+import { PersistenceError } from "./persistence-errors.js";
 
 export interface PersistDeliveryInput {
   matchId: string;

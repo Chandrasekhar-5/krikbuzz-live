@@ -6,12 +6,12 @@ import {
   MatchCycleStatus,
   MatchOverStatus,
   MatchStatus,
-} from "../../../../generated/prisma/client";
-import { createPrismaClient } from "../../../db/prisma";
+} from "../../../../generated/prisma/client.js";
+import { createPrismaClient } from "../../../db/prisma.js";
 
-import { CycleTransitionService } from "./cycle-transition.service";
-import { DeliveryPersistenceService } from "./delivery-persistence.service";
-import { PredictionService, PredictionSettlementService } from "./prediction.service";
+import { CycleTransitionService } from "./cycle-transition.service.js";
+import { DeliveryPersistenceService } from "./delivery-persistence.service.js";
+import { PredictionService, PredictionSettlementService } from "./prediction.service.js";
 
 const integrationEnabled = process.env.RUN_POSTGRES_INTEGRATION === "1"
   && Boolean(process.env.DATABASE_URL);

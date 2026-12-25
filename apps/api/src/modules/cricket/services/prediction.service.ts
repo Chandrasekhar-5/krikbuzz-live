@@ -4,15 +4,15 @@ import {
   UserRole,
   type Prisma,
   type PrismaClient,
-} from "../../../../generated/prisma/client";
+} from "../../../../generated/prisma/client.js";
 
-import { lockCurrentMatchOver, lockMatchForCurrentCycle } from "./match-locks";
-import { isUniqueConstraintError, PersistenceError } from "./persistence-errors";
+import { lockCurrentMatchOver, lockMatchForCurrentCycle } from "./match-locks.js";
+import { isUniqueConstraintError, PersistenceError } from "./persistence-errors.js";
 import {
   bucketForRuns,
   predictionBucketFromRequest,
   predictionPoints,
-} from "./prediction-scoring";
+} from "./prediction-scoring.js";
 
 export interface SubmitPredictionInput {
   matchId: string;

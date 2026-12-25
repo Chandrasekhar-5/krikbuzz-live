@@ -1,9 +1,9 @@
 import {
   MatchOverStatus,
   type Prisma,
-} from "../../../../generated/prisma/client";
+} from "../../../../generated/prisma/client.js";
 
-import { PersistenceError } from "./persistence-errors";
+import { PersistenceError } from "./persistence-errors.js";
 
 export interface LockedCurrentOver {
   matchId: string;

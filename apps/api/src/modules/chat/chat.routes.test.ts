@@ -3,9 +3,9 @@ import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { createChatRouter } from "./chat.routes";
-import { ChatService } from "./chat.service";
-import { ChatModerator } from "./chat.moderation";
+import { createChatRouter } from "./chat.routes.js";
+import { ChatService } from "./chat.service.js";
+import { ChatModerator } from "./chat.moderation.js";
 import type { JwtConfig } from "../auth/jwt";
 
 const jwtConfig: JwtConfig = { secret: "a".repeat(32), expiresIn: "1h" };

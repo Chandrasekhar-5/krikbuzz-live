@@ -3,18 +3,18 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 
 import type { ApiDatabaseDependencies } from "./database-dependencies";
-import { AuthService } from "../modules/auth/auth.service";
-import { authErrorHandler, createAuthRouter } from "../modules/auth/auth.routes";
-import { createDashboardRouter } from "../modules/dashboard/dashboard.routes";
-import { MatchService } from "../modules/matches/matches.service";
-import { createMatchesRouter } from "../modules/matches/matches.routes";
-import { createPredictionRouter } from "../modules/predictions/predictions.routes";
-import { PredictionService } from "../modules/cricket/services/prediction.service";
-import { LeaderboardService } from "../modules/leaderboard/leaderboard.service";
-import { createLeaderboardRouter } from "../modules/leaderboard/leaderboard.routes";
-import { ChatService } from "../modules/chat/chat.service";
-import { ChatModerator } from "../modules/chat/chat.moderation";
-import { createChatRouter } from "../modules/chat/chat.routes";
+import { AuthService } from "../modules/auth/auth.service.js";
+import { authErrorHandler, createAuthRouter } from "../modules/auth/auth.routes.js";
+import { createDashboardRouter } from "../modules/dashboard/dashboard.routes.js";
+import { MatchService } from "../modules/matches/matches.service.js";
+import { createMatchesRouter } from "../modules/matches/matches.routes.js";
+import { createPredictionRouter } from "../modules/predictions/predictions.routes.js";
+import { PredictionService } from "../modules/cricket/services/prediction.service.js";
+import { LeaderboardService } from "../modules/leaderboard/leaderboard.service.js";
+import { createLeaderboardRouter } from "../modules/leaderboard/leaderboard.routes.js";
+import { ChatService } from "../modules/chat/chat.service.js";
+import { ChatModerator } from "../modules/chat/chat.moderation.js";
+import { createChatRouter } from "../modules/chat/chat.routes.js";
 import { type JwtConfig } from "../modules/auth/jwt";
 
 /**

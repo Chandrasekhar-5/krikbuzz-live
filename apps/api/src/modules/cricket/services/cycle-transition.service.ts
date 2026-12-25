@@ -4,9 +4,9 @@ import {
   MatchStatus,
   type Prisma,
   type PrismaClient,
-} from "../../../../generated/prisma/client";
+} from "../../../../generated/prisma/client.js";
 
-import { PersistenceError } from "./persistence-errors";
+import { PersistenceError } from "./persistence-errors.js";
 
 export interface TransitionCycleInput {
   matchId: string;

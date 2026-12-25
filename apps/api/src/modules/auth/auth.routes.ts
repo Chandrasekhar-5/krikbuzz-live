@@ -1,8 +1,8 @@
 import { Router, type ErrorRequestHandler } from "express";
 
-import { AuthError, HttpError } from "./auth-errors";
-import { createAuthController } from "./auth.controller";
-import { AuthService } from "./auth.service";
+import { AuthError, HttpError } from "./auth-errors.js";
+import { createAuthController } from "./auth.controller.js";
+import { AuthService } from "./auth.service.js";
 
 function isBodyParserError(error: unknown, type: string): boolean {
   return typeof error === "object" && error !== null

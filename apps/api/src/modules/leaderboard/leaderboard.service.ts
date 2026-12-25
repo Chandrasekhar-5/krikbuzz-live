@@ -2,7 +2,7 @@ import {
   PredictionBucket,
   PredictionStatus,
   type PrismaClient,
-} from "../../../generated/prisma/client";
+} from "../../../generated/prisma/client.js";
 
 export interface LeaderboardEntry {
   userId: string;

@@ -2,10 +2,10 @@ import { Router } from "express";
 import { z } from "zod";
 
 import type { JwtConfig } from "../auth/jwt";
-import { requireAuthentication, requireRoles } from "../auth/auth.middleware";
+import { requireAuthentication, requireRoles } from "../auth/auth.middleware.js";
 import { sendChatMessageSchema } from "@krikbuzz/shared";
-import { ChatService } from "./chat.service";
-import { ChatModerator } from "./chat.moderation";
+import { ChatService } from "./chat.service.js";
+import { ChatModerator } from "./chat.moderation.js";
 
 const cursorParamSchema = z.string().optional();
 const limitParamSchema = z

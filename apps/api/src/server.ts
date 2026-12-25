@@ -3,13 +3,13 @@ import "dotenv/config";
 import type { Server } from "node:http";
 import type { Express } from "express";
 
-import { createApiApp } from "./app/api-app";
-import { createApiDatabaseDependencies } from "./app/database-dependencies";
-import { connectDatabase, disconnectDatabase, installDatabaseShutdownHooks } from "./db/prisma";
-import { type JwtConfig, loadJwtConfig } from "./modules/auth/jwt";
-import { MatchWebSocketService } from "./modules/matches/matches-ws";
-import { setChatBroadcast } from "./app/api-app";
-import { SimulatorService } from "./modules/cricket/services/simulator.service";
+import { createApiApp } from "./app/api-app.js";
+import { createApiDatabaseDependencies } from "./app/database-dependencies.js";
+import { connectDatabase, disconnectDatabase, installDatabaseShutdownHooks } from "./db/prisma.js";
+import { type JwtConfig, loadJwtConfig } from "./modules/auth/jwt.js";
+import { MatchWebSocketService } from "./modules/matches/matches-ws.js";
+import { setChatBroadcast } from "./app/api-app.js";
+import { SimulatorService } from "./modules/cricket/services/simulator.service.js";
 
 function parsePort(rawPort: string | undefined): number {
   const port = Number(rawPort ?? 3000);

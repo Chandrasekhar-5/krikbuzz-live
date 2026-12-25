@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createPrismaClient } from "./prisma";
+import { createPrismaClient } from "./prisma.js";
 
 describe("createPrismaClient", () => {
   it("configures the generated Prisma 7 client without opening a connection", async () => {

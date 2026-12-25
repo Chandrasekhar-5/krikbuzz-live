@@ -1,8 +1,8 @@
 import { loginSchema, signupSchema } from "@krikbuzz/shared";
 import type { Request, RequestHandler, Response } from "express";
 
-import { AuthError, HttpError } from "./auth-errors";
-import { AuthService, normalizeEmail } from "./auth.service";
+import { AuthError, HttpError } from "./auth-errors.js";
+import { AuthService, normalizeEmail } from "./auth.service.js";
 
 function normalizedBody(body: unknown): unknown {
   if (typeof body !== "object" || body === null) return body;

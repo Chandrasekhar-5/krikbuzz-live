@@ -1,9 +1,9 @@
 import { WebSocket, WebSocketServer } from "ws";
 import type { Server as HttpServer } from "node:http";
 import type { IncomingMessage } from "node:http";
-import type { PrismaClient } from "../../../generated/prisma/client";
+import type { PrismaClient } from "../../../generated/prisma/client.js";
 
-import { toSafeSequenceNumber } from "./matches.service";
+import { toSafeSequenceNumber } from "./matches.service.js";
 
 export interface BallEvent {
   type: "ball";

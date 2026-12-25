@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { PrismaClient } from "../../../generated/prisma/client";
-import { LeaderboardService } from "./leaderboard.service";
+import type { PrismaClient } from "../../../generated/prisma/client.js";
+import { LeaderboardService } from "./leaderboard.service.js";
 
 function createPrismaDouble(): PrismaClient {
   return {

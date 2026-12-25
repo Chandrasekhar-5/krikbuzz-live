@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { UserRole } from "../../../generated/prisma/client";
-import { createPrismaClient } from "../../db/prisma";
-import { AuthService } from "./auth.service";
-import { AuthError } from "./auth-errors";
-import { type JwtConfig, verifyAccessToken } from "./jwt";
+import { UserRole } from "../../../generated/prisma/client.js";
+import { createPrismaClient } from "../../db/prisma.js";
+import { AuthService } from "./auth.service.js";
+import { AuthError } from "./auth-errors.js";
+import { type JwtConfig, verifyAccessToken } from "./jwt.js";
 
 const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1" && Boolean(process.env.DATABASE_URL);
 const postgresDescribe = enabled ? describe : describe.skip;
