@@ -7,6 +7,8 @@ import { createApiApp } from "./app/api-app";
 import { createApiDatabaseDependencies } from "./app/database-dependencies";
 import { connectDatabase, disconnectDatabase, installDatabaseShutdownHooks } from "./db/prisma";
 import { type JwtConfig, loadJwtConfig } from "./modules/auth/jwt";
+import { MatchWebSocketService } from "./modules/matches/matches-ws";
+import { SimulatorService } from "./modules/cricket/services/simulator.service";
 
 function parsePort(rawPort: string | undefined): number {
   const port = Number(rawPort ?? 3000);
@@ -32,12 +34,35 @@ function listen(app: Express, port: number): Promise<Server> {
   });
 }
 
-async function startServer(port: number, jwtConfig: JwtConfig): Promise<Server> {
+interface StartResult {
+  server: Server;
+  wsService: MatchWebSocketService;
+  simulator?: SimulatorService;
+}
+
+async function startServer(port: number, jwtConfig: JwtConfig): Promise<StartResult> {
   try {
     const prisma = await connectDatabase();
     const dependencies = createApiDatabaseDependencies(prisma);
     const app = createApiApp(dependencies, jwtConfig);
-    return await listen(app, port);
+    const server = await listen(app, port);
+    const wsService = new MatchWebSocketService(server, prisma);
+
+    // Start the demo simulator only if demo environment variables are configured.
+    const simulator = dependencies.simulator;
+    if (
+      simulator &&
+      process.env.DEMO_MATCH_ID &&
+      process.env.DEMO_STRIKER_TEAM_ID &&
+      process.env.DEMO_BOWLER_TEAM_ID
+    ) {
+      await simulator.start().catch((error: unknown) => {
+        // Simulator startup failure must not prevent the API from serving.
+        console.error("Demo simulator failed to start.", error instanceof Error ? error.message : error);
+      });
+    }
+
+    return { server, wsService, simulator };
   } catch (error) {
     await disconnectDatabase().catch(() => undefined);
     throw error;
@@ -47,10 +72,12 @@ async function startServer(port: number, jwtConfig: JwtConfig): Promise<Server> 
 async function main(): Promise<void> {
   const jwtConfig = loadJwtConfig();
   const port = parsePort(process.env.PORT);
-  const server = await startServer(port, jwtConfig);
+  const { server, wsService, simulator } = await startServer(port, jwtConfig);
 
   console.log(`Krikbuzz API listening on port ${port}.`);
   installDatabaseShutdownHooks(() => new Promise<void>((resolve, reject) => {
+    wsService.stop();
+    simulator?.stop().catch(() => undefined);
     server.close((error) => (error ? reject(error) : resolve()));
   }));
 }
