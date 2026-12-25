@@ -1,15 +1,17 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 0 0 0 / 100%;
-    --surface: 18 25 34 / 100%;
+    --background: 9 14 20 / 100%;
+    --surface: 20 30 41 / 100%;
     --border: 38 50 65 / 100%;
     --text-primary: 244 247 250 / 100%;
     --text-secondary: 167 179 194 / 100%;
-    --accent: 53 208 127 / 100%;
+    --accent: 184 243 74 / 100%;
   }
 
   html {
@@ -17,42 +19,93 @@
   }
 
   body {
-    @apply bg-background text-text-primary antialiased;
+    @apply bg-background text-text-primary antialiased selection:bg-accent selection:text-background;
     font-family: "Inter", system-ui, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight;
+  }
+
+  .font-numeric {
+    font-variant-numeric: tabular-nums;
+  }
+
+  * {
+    outline: none;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #243346;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3E4C5F;
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center px-4 py-2 rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-transparent bg-surface-raised px-4 py-2.5 text-sm font-semibold text-text-primary transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .btn-primary {
-    @apply bg-accent text-background hover:bg-accent/90;
+    @apply bg-accent text-background hover:bg-accent/90 hover:shadow-glow active:scale-95;
   }
 
   .btn-outline {
-    @apply border border-border text-text-primary hover:bg-surface-raised;
+    @apply border border-border hover:bg-surface-hover hover:border-border-hover;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent hover:bg-surface-hover text-text-secondary hover:text-text-primary;
   }
 
   .btn-danger {
     @apply bg-danger text-background hover:bg-danger/90;
   }
 
+  .btn-sm {
+    @apply px-3 py-2 text-xs;
+  }
+
+  .btn-icon {
+    @apply p-2.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors;
+  }
+
   .input {
-    @apply block w-full rounded-md border border-border bg-surface px-3 py-2 text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors;
+    @apply block w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors;
   }
 
   .card {
-    @apply rounded-xl border border-border bg-surface p-4;
+    @apply rounded-2xl border border-border bg-surface p-6 shadow-card;
+  }
+
+  .card-hover {
+    @apply card transition-all hover:border-border-hover hover:shadow-card-hover;
+  }
+
+  .card-raised {
+    @apply rounded-2xl border border-border bg-surface-raised shadow-card;
   }
 
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold leading-none;
+    @apply inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold leading-none transition-colors;
   }
 
   .badge-live {
-    @apply bg-accent/10 text-accent border border-accent/20;
+    @apply bg-accent/10 text-accent border border-accent/20 shadow-[0_0_12px_rgb(184,243,74,0.15)];
   }
 
   .badge-upcoming {
@@ -61,6 +114,26 @@
 
   .badge-completed {
     @apply bg-text-secondary/10 text-text-secondary border border-text-secondary/20;
+  }
+
+  .badge-connection {
+    @apply px-2 py-1 rounded text-[10px] font-bold tracking-wider;
+  }
+
+  .section-header {
+    @apply flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4;
+  }
+
+  .section-title {
+    @apply text-lg font-display font-bold text-text-primary;
+  }
+
+  .section-subtitle {
+    @apply text-sm text-text-secondary;
+  }
+
+  .glass-panel {
+    @apply backdrop-blur bg-surface/80 border border-border/60;
   }
 }
 

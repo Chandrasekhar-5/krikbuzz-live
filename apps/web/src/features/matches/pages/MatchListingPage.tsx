@@ -1,8 +1,12 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "../../../components/ui/link";
+import { Button } from "../../../components/ui/button";
+import { Card } from "../../../components/ui/card";
+import { Badge } from "../../../components/ui/badge";
 import { matchesApi } from "../../../lib/api";
-import { Match } from "../../../types";
+import { EmptyState } from "../../../components/empty-state";
+import type { Match } from "../../../types";
 
 export function MatchListingPage() {
   const [demoMatchId, setDemoMatchId] = useState<string | null>(null);
@@ -22,62 +26,75 @@ export function MatchListingPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center py-20">
+        <div className="h-8 w-8 rounded-full border-2 border-accent border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-text-secondary text-sm">Loading matches…</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="card text-center py-12">
-        <h2 className="text-lg font-medium text-danger mb-2">Unable to load matches</h2>
-        <button
-          onClick={() => refetch()}
-          className="btn btn-primary"
-        >
-          Retry
-        </button>
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center py-20">
+        <EmptyState
+          title="Unable to load matches"
+          description="Please check your connection and try again."
+          action={<Button variant="outline" onClick={() => refetch()}>Retry</Button>}
+        />
       </div>
     );
   }
 
-  const live = (data ?? []).filter((m) => m.status === "LIVE");
-  const scheduled = (data ?? []).filter((m) => m.status === "SCHEDULED");
-  const completed = (data ?? []).filter((m) => m.status === "COMPLETED");
+  const matchList = data ?? [];
+  const live = matchList.filter((m) => m.status === "LIVE");
+  const scheduled = matchList.filter((m) => m.status === "SCHEDULED");
+  const completed = matchList.filter((m) => m.status === "COMPLETED");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Matches</h1>
-        <button onClick={() => refetch()} className="btn btn-outline text-sm">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-text-primary tracking-tight">
+            Match centre
+          </h1>
+          <p className="text-text-secondary text-sm">
+            Follow live fixtures, upcoming games and recent results.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
           Refresh
-        </button>
+        </Button>
       </div>
 
       {demoMatchId && (
-        <div className="card border-accent bg-accent/5">
-          <div className="flex items-center justify-between p-4">
-            <div>
-              <h2 className="font-bold text-accent">Permanent Demo Match</h2>
-              <p className="text-text-secondary text-sm">
-                Stable URL — cycle history preserved across matches
-              </p>
+        <Card className="border-accent/40 bg-accent/5">
+          <div className="p-6">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display font-bold text-accent">
+                  Permanent demo match
+                </h2>
+                <p className="text-text-secondary text-sm mt-1">
+                  Stable URL — cycle history preserved across matches
+                </p>
+              </div>
+              <Link
+                to={`/matches/${demoMatchId}`}
+                className="btn btn-primary"
+              >
+                View demo match
+              </Link>
             </div>
-            <Link
-              to={`/matches/${demoMatchId}`}
-              className="btn btn-primary"
-            >
-              View Demo Match
-            </Link>
           </div>
-        </div>
+        </Card>
       )}
 
       {live.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold mb-3">Live</h2>
-          <div className="grid md:grid-cols-2 gap-4">
+          <h2 className="text-lg font-display font-bold text-text-primary mb-4">
+            Live now
+          </h2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {live.map((match) => (
               <MatchCard key={match.id} match={match} />
             ))}
@@ -87,8 +104,10 @@ export function MatchListingPage() {
 
       {scheduled.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold mb-3">Upcoming</h2>
-          <div className="grid md:grid-cols-3 gap-4">
+          <h2 className="text-lg font-display font-bold text-text-primary mb-4">
+            Upcoming
+          </h2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {scheduled.map((match) => (
               <MatchCard key={match.id} match={match} />
             ))}
@@ -98,8 +117,10 @@ export function MatchListingPage() {
 
       {completed.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold mb-3">Completed</h2>
-          <div className="grid md:grid-cols-3 gap-4">
+          <h2 className="text-lg font-display font-bold text-text-primary mb-4">
+            Completed
+          </h2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {completed.map((match) => (
               <MatchCard key={match.id} match={match} />
             ))}
@@ -107,42 +128,43 @@ export function MatchListingPage() {
         </section>
       )}
 
-      {(data ?? []).length === 0 && (
-        <div className="card text-center py-12">
-          <p className="text-text-secondary">No matches found.</p>
-        </div>
+      {matchList.length === 0 && (
+        <EmptyState
+          title="No matches"
+          description="There are no matches available right now."
+        />
       )}
     </div>
   );
 }
 
 function MatchCard({ match }: { match: Match }) {
-  const statusColor =
-    match.status === "LIVE" ? "bg-accent/10 text-accent border border-accent/20" :
-    match.status === "SCHEDULED" ? "bg-info/10 text-info border border-info/20" :
-    "bg-text-secondary/10 text-text-secondary border border-text-secondary/20";
-
   return (
     <Link
       to={`/matches/${match.id}`}
-      className="card p-4 hover:border-accent/50 transition-colors cursor-pointer"
+      className="group rounded-2xl border border-border bg-surface p-5 hover:border-border-hover hover:shadow-card-hover transition-all cursor-pointer"
     >
-      <div className="flex items-start justify-between mb-2">
+      <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className={`badge ${statusColor}`}>{match.status}</span>
-          {match.isDemo && <span className="badge bg-text-secondary/10 text-text-secondary">Demo</span>}
+          <Badge variant={match.status === "LIVE" ? "live" : match.status === "SCHEDULED" ? "upcoming" : "completed"}>
+            {match.status}
+          </Badge>
+          {match.isDemo && <Badge className="text-[10px]">Demo</Badge>}
         </div>
-        <span className="text-sm font-mono text-text-secondary">{match.slug}</span>
+        <span className="text-[10px] font-mono text-text-muted">{match.slug}</span>
       </div>
-      <div className="mb-2">
-        <span className="text-text-primary font-medium">{match.homeTeam.name}</span>
-        <span className="text-text-secondary">vs</span>
-        <span className="text-text-primary font-medium">{match.awayTeam.name}</span>
+      <div className="mb-3">
+        <div className="flex items-center gap-1 text-base font-bold text-text-primary">
+          <span className="truncate mr-1">{match.homeTeam.shortName}</span>
+          <span className="text-text-secondary">vs</span>
+          <span className="truncate ml-1">{match.awayTeam.shortName}</span>
+        </div>
+        <div className="text-xs text-text-secondary mt-1">
+          {match.format} • Cycle {match.currentCycleNumber}
+        </div>
       </div>
-      <div className="flex items-center gap-2 text-sm text-text-secondary">
-        <span>{match.format}</span>
-        <span className="text-text-secondary">•</span>
-        <span>Cycle {match.currentCycleNumber}</span>
+      <div className="mt-auto pt-3 border-t border-border/50">
+        <span className="text-xs font-medium text-accent">Open scorecard →</span>
       </div>
     </Link>
   );
