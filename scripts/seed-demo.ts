@@ -23,8 +23,11 @@
  */
 
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
 
 const DEMO_MATCH_ID = process.env.DEMO_MATCH_ID ?? "demo-match";
 const HOME_TEAM_SHORT = process.env.DEMO_SEED_HOME_TEAM ?? "KRI";
@@ -284,11 +287,10 @@ async function ensureOvers(inningsId: string, oversLimit: number) {
 }
 
 main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
+  .catch((e) => {
     console.error(e);
-    await prisma.$disconnect();
     process.exit(1);
+  })
+  .finally(() => {
+    return prisma.$disconnect();
   });
