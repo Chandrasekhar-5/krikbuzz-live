@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0 0 / 100%;
+    --surface: 18 25 34 / 100%;
+    --border: 38 50 65 / 100%;
+    --text-primary: 244 247 250 / 100%;
+    --text-secondary: 167 179 194 / 100%;
+    --accent: 53 208 127 / 100%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-text-primary antialiased;
+    font-family: "Inter", system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-background hover:bg-accent/90;
+  }
+
+  .btn-outline {
+    @apply border border-border text-text-primary hover:bg-surface-raised;
+  }
+
+  .btn-danger {
+    @apply bg-danger text-background hover:bg-danger/90;
+  }
+
+  .input {
+    @apply block w-full rounded-md border border-border bg-surface px-3 py-2 text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors;
+  }
+
+  .card {
+    @apply rounded-xl border border-border bg-surface p-4;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold leading-none;
+  }
+
+  .badge-live {
+    @apply bg-accent/10 text-accent border border-accent/20;
+  }
+
+  .badge-upcoming {
+    @apply bg-info/10 text-info border border-info/20;
+  }
+
+  .badge-completed {
+    @apply bg-text-secondary/10 text-text-secondary border border-text-secondary/20;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
