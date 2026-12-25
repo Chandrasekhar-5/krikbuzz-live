@@ -30,8 +30,22 @@ export function useWebSocket({ matchId, since, onBall, enabled }: UseWebSocketOp
 
     setStatus("connecting");
 
+    const wsBase = (() => {
+      const configured = import.meta.env.VITE_WS_BASE;
+      if (configured) return configured;
+      if (import.meta.env.PROD) {
+        // In production, derive a secure wss:// URL from the configured API
+        // origin (or the current location) so we never fall back to localhost.
+        const apiOrigin = import.meta.env.VITE_API_BASE ?? window.location.origin;
+        const url = new URL(apiOrigin);
+        return `${url.protocol.replace(/^http/, "ws")}//${url.host}`;
+      }
+      // Local development default.
+      return "ws://localhost:3000";
+    })();
+
     const ws = new WebSocket(
-      `${import.meta.env.VITE_WS_BASE ?? "ws://localhost:3000"}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`,
+      `${wsBase}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`,
     );
 
     wsRef.current = ws;

@@ -10,6 +10,9 @@ interface MockPrismaClient {
     update: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
+  player: {
+    findMany: ReturnType<typeof vi.fn>;
+  };
 }
 
 function createMockPrisma(): MockPrismaClient {
@@ -19,6 +22,9 @@ function createMockPrisma(): MockPrismaClient {
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
+    },
+    player: {
+      findMany: vi.fn(),
     },
   } as unknown as MockPrismaClient;
 }
@@ -52,6 +58,17 @@ describe("SimulatorService", () => {
     });
     prisma.simulatorLease.update.mockResolvedValue({});
     prisma.simulatorLease.delete.mockResolvedValue({});
+    const players = [
+      { id: "team-1-striker-1", teamId: "team-1", name: "Striker 1", role: "BATTER" },
+      { id: "team-1-nonStriker-1", teamId: "team-1", name: "Non Striker 1", role: "BATTER" },
+      { id: "team-2-bowler-1", teamId: "team-2", name: "Bowler 1", role: "BOWLER" },
+    ];
+    prisma.player.findMany.mockImplementation(({ where }: { where: { teamId: string } }) => {
+      const teamId = where.teamId;
+      return Promise.resolve(
+        players.filter((p) => p.teamId === teamId)
+      );
+    });
 
     simulator = new SimulatorService(prisma as unknown as PrismaClient, deliveries, {
       matchId: "match-1",
@@ -97,9 +114,10 @@ describe("SimulatorService", () => {
     expect(deliveries.persist).toHaveBeenCalledTimes(1);
     const callArgs = deliveries.persist.mock.calls[0][0];
     expect(callArgs.matchId).toBe("match-1");
-    expect(callArgs.strikerTeamId).toBe("team-1");
-    expect(callArgs.nonStrikerId).toBe("team-1");
-    expect(callArgs.bowlerTeamId).toBe("team-2");
+    expect(callArgs.strikerId).toMatch(/^team-1-/);
+    expect(callArgs.nonStrikerId).toMatch(/^team-1-/);
+    expect(callArgs.nonStrikerId).not.toBe(callArgs.strikerId);
+    expect(callArgs.bowlerId).toBe("team-2-bowler-1");
 
     await simulator.stop();
   });
@@ -109,7 +127,7 @@ describe("SimulatorService", () => {
       .mockResolvedValueOnce({
         deliveryId: "delivery-1",
         sequence: 1n,
-        overCompleted: false,
+        overCompleted: true,
         inningsCompleted: false,
       } as any)
       .mockResolvedValueOnce({
