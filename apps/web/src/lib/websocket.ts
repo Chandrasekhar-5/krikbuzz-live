@@ -10,10 +10,21 @@ interface UseWebSocketOptions {
   matchId: string;
   since: number;
   onBall: (ball: BallEvent) => void;
+  onChat?: (chat: ChatEvent) => void;
   enabled: boolean;
 }
 
-export function useWebSocket({ matchId, since, onBall, enabled }: UseWebSocketOptions) {
+export interface ChatEvent {
+  type: "chat";
+  matchId: string;
+  messageId: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
+export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWebSocketOptions) {
   const [status, setStatus] = useState<WebSocketState["status"]>("offline");
   const [lastSeq, setLastSeq] = useState(since);
   const wsRef = useRef<WebSocket | null>(null);
@@ -24,6 +35,9 @@ export function useWebSocket({ matchId, since, onBall, enabled }: UseWebSocketOp
 
   const onBallRef = useRef(onBall);
   onBallRef.current = onBall;
+
+  const onChatRef = useRef(onChat);
+  onChatRef.current = onChat;
 
   const connect = useCallback(() => {
     if (!enabled || wsRef.current?.readyState === WebSocket.OPEN) return;
@@ -57,27 +71,16 @@ export function useWebSocket({ matchId, since, onBall, enabled }: UseWebSocketOp
 
     ws.onmessage = (event) => {
       try {
-        const data = JSON.parse(event.data) as {
-          type: string;
-          seq: number;
-          matchId: string;
-          ball: {
-            innings: number;
-            over: number;
-            ball: number;
-            batRuns: number;
-            extraRuns: number;
-            totalRuns: number;
-            isLegal: boolean;
-            isWicket: boolean;
-            cycleNumber: number;
-          };
-        };
-        if (data.type !== "ball") return;
-        if (data.seq <= lastSeqRef.current) return; // dedupe
-        lastSeqRef.current = data.seq;
-        setLastSeq(data.seq);
-        onBallRef.current(data as BallEvent);
+        const data = JSON.parse(event.data) as { type: string };
+        if (data.type === "ball") {
+          const ball = data as BallEvent;
+          if (ball.seq <= lastSeqRef.current) return; // dedupe
+          lastSeqRef.current = ball.seq;
+          setLastSeq(ball.seq);
+          onBallRef.current(ball);
+        } else if (data.type === "chat" && onChatRef.current) {
+          onChatRef.current(data as ChatEvent);
+        }
       } catch {
         // ignore malformed messages
       }
@@ -101,7 +104,7 @@ export function useWebSocket({ matchId, since, onBall, enabled }: UseWebSocketOp
     ws.onerror = () => {
       ws.close();
     };
-  }, [enabled, matchId, since]);
+  }, [enabled, matchId, since, onChat]);
 
   useEffect(() => {
     if (!enabled) {

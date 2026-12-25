@@ -8,6 +8,7 @@ import { createApiDatabaseDependencies } from "./app/database-dependencies";
 import { connectDatabase, disconnectDatabase, installDatabaseShutdownHooks } from "./db/prisma";
 import { type JwtConfig, loadJwtConfig } from "./modules/auth/jwt";
 import { MatchWebSocketService } from "./modules/matches/matches-ws";
+import { setChatBroadcast } from "./app/api-app";
 import { SimulatorService } from "./modules/cricket/services/simulator.service";
 
 function parsePort(rawPort: string | undefined): number {
@@ -47,6 +48,9 @@ async function startServer(port: number, jwtConfig: JwtConfig): Promise<StartRes
     const app = createApiApp(dependencies, jwtConfig);
     const server = await listen(app, port);
     const wsService = new MatchWebSocketService(server, prisma);
+    setChatBroadcast((matchId, event) =>
+      wsService.broadcastChat(matchId, event as { type: "chat"; matchId: string; messageId: string; userId: string; userName: string; text: string; createdAt: string }),
+    );
 
     // Start the demo simulator only if demo environment variables are configured.
     const simulator = dependencies.simulator;

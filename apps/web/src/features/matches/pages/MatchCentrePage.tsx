@@ -5,6 +5,8 @@ import { matchesApi, predictionsApi } from "../../../lib/api";
 import { useWebSocket } from "../../../lib/websocket";
 import { useAuth } from "../../../lib/auth";
 import { PREDICTION_BUCKETS } from "../../../types";
+import { ChatMessage } from "../components/ChatPanel";
+import { ChatPanel } from "../components/ChatPanel";
 
 export function MatchCentrePage() {
   const { matchId } = useParams<{ matchId: string }>();
@@ -26,6 +28,7 @@ export function MatchCentrePage() {
   const match = (matches ?? []).find((m) => m.id === matchId);
 
   const [balls, setBalls] = useState<Array<any>>([]);
+  const chatHandlerRef = useRef<((message: ChatMessage) => void) | null>(null);
 
   const { status: wsStatus, connected } = useWebSocket({
     matchId: matchId || "",
@@ -40,6 +43,16 @@ export function MatchCentrePage() {
       if (ballsRef.current) {
         ballsRef.current.scrollTop = ballsRef.current.scrollHeight;
       }
+    },
+    onChat: (chat) => {
+      const message: ChatMessage = {
+        id: chat.messageId,
+        user: { id: chat.userId, name: chat.userName },
+        text: chat.text,
+        createdAt: chat.createdAt,
+      };
+      // Deduplicate by message ID (sender sees own message once).
+      chatHandlerRef.current?.(message);
     },
     enabled: !!matchId,
   });
@@ -245,6 +258,15 @@ export function MatchCentrePage() {
             <div className="text-center py-4 text-text-secondary text-sm">
               Coming soon...
             </div>
+          </div>
+
+          <div className="mt-6">
+            <ChatPanel
+              matchId={matchId ?? ""}
+              onNewMessage={(handler) => {
+                chatHandlerRef.current = handler;
+              }}
+            />
           </div>
         </div>
       </div>

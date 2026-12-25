@@ -12,7 +12,23 @@ import { createPredictionRouter } from "../modules/predictions/predictions.route
 import { PredictionService } from "../modules/cricket/services/prediction.service";
 import { LeaderboardService } from "../modules/leaderboard/leaderboard.service";
 import { createLeaderboardRouter } from "../modules/leaderboard/leaderboard.routes";
+import { ChatService } from "../modules/chat/chat.service";
+import { ChatModerator } from "../modules/chat/chat.moderation";
+import { createChatRouter } from "../modules/chat/chat.routes";
 import { type JwtConfig } from "../modules/auth/jwt";
+
+/**
+ * Optional chat WebSocket broadcast callback. Set after the HTTP server and
+ * WebSocket service are created in server.ts. Route handlers read this at
+ * request time, so it can be injected after app construction.
+ */
+let chatBroadcast: ((matchId: string, event: { type: string; matchId: string; messageId: string; userId: string; userName: string; text: string; createdAt: string }) => void) | undefined;
+
+export function setChatBroadcast(
+  fn: (matchId: string, event: { type: string; matchId: string; messageId: string; userId: string; userName: string; text: string; createdAt: string }) => void,
+): void {
+  chatBroadcast = fn;
+}
 
 /**
  * Reads the allowed CORS origins from the environment.
@@ -70,6 +86,16 @@ export function createApiApp(
     createPredictionRouter(new PredictionService(dependencies.prisma), jwtConfig),
   );
   app.use("/api", createLeaderboardRouter(new LeaderboardService(dependencies.prisma)));
+  const broadcast = chatBroadcast;
+  app.use(
+    "/api",
+    createChatRouter(
+      new ChatService(dependencies.prisma),
+      jwtConfig,
+      new ChatModerator(),
+      broadcast ? (matchId: string, event: any) => broadcast(matchId, event) : undefined,
+    ),
+  );
   app.use(authErrorHandler);
   return app;
 }

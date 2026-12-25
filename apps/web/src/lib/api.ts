@@ -186,3 +186,30 @@ export const leaderboardApi = {
       }>;
     }>("/api/leaderboard"),
 };
+
+export const chatApi = {
+  send: (matchId: string, body: { text: string }) =>
+    api.post<{
+      message: {
+        id: string;
+        user: { id: string; name: string };
+        text: string;
+        createdAt: string;
+      };
+    }>(`/api/matches/${matchId}/chat`, body),
+  history: (matchId: string, params?: { cursor?: string; limit?: number }) => {
+    const search = new URLSearchParams();
+    if (params?.cursor) search.set("cursor", params.cursor);
+    if (params?.limit) search.set("limit", String(params.limit));
+    const qs = search.toString() ? `?${search}` : "";
+    return api.get<{
+      messages: Array<{
+        id: string;
+        user: { id: string; name: string };
+        text: string;
+        createdAt: string;
+      }>;
+      nextCursor?: string;
+    }>(`/api/matches/${matchId}/chat${qs}`);
+  },
+};

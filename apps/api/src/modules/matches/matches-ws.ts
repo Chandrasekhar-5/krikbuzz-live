@@ -22,6 +22,16 @@ export interface BallEvent {
   };
 }
 
+export interface ChatEvent {
+  type: "chat";
+  matchId: string;
+  messageId: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
 interface ClientConnection {
   ws: WebSocket;
   matchId: string;
@@ -260,6 +270,19 @@ export class MatchWebSocketService {
       client.timer = null;
     }
     this.clients.delete(client);
+  }
+
+  /**
+   * Broadcasts a chat event to all WebSocket clients subscribed to the given match.
+   * Safe to call after the database transaction commits.
+   */
+  broadcastChat(matchId: string, event: ChatEvent): void {
+    const payload = JSON.stringify(event);
+    for (const client of this.clients) {
+      if (client.matchId === matchId && client.ws.readyState === WebSocket.OPEN) {
+        client.ws.send(payload);
+      }
+    }
   }
 
   /** Close all client connections and the WebSocket server. */
