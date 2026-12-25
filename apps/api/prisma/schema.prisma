@@ -77,7 +77,7 @@ model User {
 model Team {
   id             String       @id @default(uuid()) @db.Uuid
   name           String
-  shortName      String
+  shortName      String       @unique
   createdAt      DateTime     @default(now()) @db.Timestamptz(6)
   players        Player[]
   homeMatches    Match[]      @relation("HomeTeam")
@@ -104,6 +104,7 @@ model Player {
   dismissals         Delivery[]   @relation("DismissedPlayer")
 
   @@index([teamId])
+  @@unique([name, teamId])
 }
 
 model Match {

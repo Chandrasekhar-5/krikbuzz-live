@@ -22,7 +22,7 @@
  *   DEMO_SEED_OVERS       Number of overs per innings (default: 20)
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "../apps/api/generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const prisma = new PrismaClient({
@@ -100,31 +100,25 @@ async function main() {
 }
 
 async function ensureTeams() {
-  let homeTeam = await prisma.team.findUnique({
+  const homeTeam = await prisma.team.upsert({
     where: { shortName: HOME_TEAM_SHORT },
+    update: {},
+    create: {
+      name: `Krikbuzz ${HOME_TEAM_SHORT}`,
+      shortName: HOME_TEAM_SHORT,
+    },
   });
-  if (!homeTeam) {
-    homeTeam = await prisma.team.create({
-      data: {
-        name: `Krikbuzz ${HOME_TEAM_SHORT}`,
-        shortName: HOME_TEAM_SHORT,
-      },
-    });
-    console.log(`Created home team: ${homeTeam.shortName}`);
-  }
+  console.log(`Ensured home team: ${homeTeam.shortName}`);
 
-  let awayTeam = await prisma.team.findUnique({
+  const awayTeam = await prisma.team.upsert({
     where: { shortName: AWAY_TEAM_SHORT },
+    update: {},
+    create: {
+      name: `Krikbuzz ${AWAY_TEAM_SHORT}`,
+      shortName: AWAY_TEAM_SHORT,
+    },
   });
-  if (!awayTeam) {
-    awayTeam = await prisma.team.create({
-      data: {
-        name: `Krikbuzz ${AWAY_TEAM_SHORT}`,
-        shortName: AWAY_TEAM_SHORT,
-      },
-    });
-    console.log(`Created away team: ${awayTeam.shortName}`);
-  }
+  console.log(`Ensured away team: ${awayTeam.shortName}`);
 
   return [homeTeam, awayTeam];
 }
