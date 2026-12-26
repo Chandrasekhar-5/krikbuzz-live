@@ -45,7 +45,9 @@ interface ConnectionBannerProps {
 export function ConnectionBanner({ status, matchLive }: ConnectionBannerProps) {
   if (status === "connected" && matchLive) return null;
 
-  const isProblem = status !== "connected" || !matchLive;
+  const connectionDown = status !== "connected";
+  const isProblem = connectionDown;
+
   const message =
     status === "offline" || status === "closed"
       ? "You are offline. Match data may be stale."
@@ -53,9 +55,7 @@ export function ConnectionBanner({ status, matchLive }: ConnectionBannerProps) {
         ? "Reconnecting to live match feed…"
         : status === "connecting"
           ? "Connecting to live feed…"
-          : !matchLive
-            ? "This match is not currently live."
-            : "Live data unavailable.";
+          : "This match is not currently live.";
 
   return (
     <div
@@ -67,7 +67,7 @@ export function ConnectionBanner({ status, matchLive }: ConnectionBannerProps) {
       ].filter(Boolean).join(" ")}
     >
       <span className="flex h-4 w-4 items-center justify-center rounded-full bg-current/10 text-current">
-        {!isProblem ? "✓" : status === "reconnecting" ? "↻" : "!"}
+        {!isProblem ? "ℹ" : status === "reconnecting" ? "↻" : "!"}
       </span>
       <span>{message}</span>
     </div>

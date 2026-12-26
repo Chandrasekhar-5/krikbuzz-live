@@ -17,6 +17,7 @@ export interface InningsState {
 export interface MatchState {
   currentInnings: number;
   innings: InningsState[];
+  hasData: boolean;
   latestBall?: BallEvent["ball"];
   totalRuns: number;
   totalWickets: number;
@@ -74,6 +75,7 @@ export function computeMatchState(
   return {
     currentInnings,
     innings,
+    hasData: innings.length > 0,
     latestBall: sorted.length ? sorted[sorted.length - 1].ball : undefined,
     totalRuns: current?.runs ?? 0,
     totalWickets: current?.wickets ?? 0,

@@ -193,7 +193,9 @@ export function MatchCentrePage() {
               overs={state?.totalOvers ?? "0.0"}
               runRate={state?.runRate ?? "0.00"}
               inningsLabel={`Innings ${state?.currentInnings ?? 1}`}
-              live={liveOnAir}
+              status={match.status}
+              connected={connected}
+              hasData={state?.hasData ?? false}
               highlight={liveOnAir}
             />
           </div>
@@ -204,12 +206,15 @@ export function MatchCentrePage() {
             size="lg"
           />
         </div>
-        <div className="mt-6 flex items-center gap-6 text-xs text-text-muted">
-          <span>
-            <span className="font-numeric text-text-primary">{state?.innings.length ?? 0}</span>{" "}
-            innings
-          </span>
-          <span>Overs limit: {match.oversLimit}</span>
+        <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-text-muted">
+          <div className="flex items-center gap-3">
+            <span>
+              <span className="font-numeric text-text-primary">{state?.innings.length ?? 0}</span>{" "}
+              innings
+            </span>
+            <span>•</span>
+            <span>Overs limit: {match.oversLimit}</span>
+          </div>
           <span>{match.isDemo ? "Demo match — cycle history preserved" : "Official match"}</span>
           <button
             onClick={() => refetchBalls()}
@@ -225,9 +230,9 @@ export function MatchCentrePage() {
       </div>
 
       {/* Main content */}
-      <div className="grid lg:grid-cols-12 gap-8">
+      <div className="grid gap-8 xl:grid-cols-12">
         {/* Left: ball-by-ball feed */}
-        <div className="lg:col-span-8 min-w-0">
+        <div className="xl:col-span-8 min-w-0">
           <Card>
             <CardTitle className="mb-4">Ball by ball</CardTitle>
             <CardContent>
@@ -259,7 +264,7 @@ export function MatchCentrePage() {
         </div>
 
         {/* Right: innings stats, predictions, leaderboard, chat */}
-        <div className="lg:col-span-4 min-w-0">
+        <div className="xl:col-span-4 min-w-0">
           {/* Innings summaries */}
           {state?.innings.length ? (
             <Card className="mb-6">
