@@ -8,6 +8,19 @@ import { matchesApi } from "../../../lib/api";
 import { EmptyState } from "../../../components/empty-state";
 import type { Match } from "../../../types";
 
+const statusVariant = (status: string) => {
+  switch (status) {
+    case "LIVE":
+      return "live";
+    case "SCHEDULED":
+      return "upcoming";
+    case "COMPLETED":
+      return "completed";
+    default:
+      return "completed";
+  }
+};
+
 export function MatchListingPage() {
   const [demoMatchId, setDemoMatchId] = useState<string | null>(null);
 
@@ -35,7 +48,7 @@ export function MatchListingPage() {
 
   if (error) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center py-20">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center py-12">
         <EmptyState
           title="Unable to load matches"
           description="Please check your connection and try again."
@@ -94,9 +107,9 @@ export function MatchListingPage() {
           <h2 className="text-lg font-display font-bold text-text-primary mb-4">
             Live now
           </h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
             {live.map((match) => (
-              <MatchCard key={match.id} match={match} />
+              <MatchCard key={match.id} match={match} featured />
             ))}
           </div>
         </section>
@@ -107,7 +120,7 @@ export function MatchListingPage() {
           <h2 className="text-lg font-display font-bold text-text-primary mb-4">
             Upcoming
           </h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
             {scheduled.map((match) => (
               <MatchCard key={match.id} match={match} />
             ))}
@@ -120,7 +133,7 @@ export function MatchListingPage() {
           <h2 className="text-lg font-display font-bold text-text-primary mb-4">
             Completed
           </h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
             {completed.map((match) => (
               <MatchCard key={match.id} match={match} />
             ))}
@@ -138,15 +151,20 @@ export function MatchListingPage() {
   );
 }
 
-function MatchCard({ match }: { match: Match }) {
+function MatchCard({ match, featured }: { match: Match; featured?: boolean }) {
   return (
     <Link
       to={`/matches/${match.id}`}
-      className="group rounded-2xl border border-border bg-surface p-5 hover:border-border-hover hover:shadow-card-hover transition-all cursor-pointer"
+      className={[
+        "group rounded-2xl border border-border bg-surface p-5 transition-all",
+        featured
+          ? "border-accent/40 bg-accent/5 hover:border-accent/50 hover:shadow-card-hover"
+          : "hover:border-border-hover hover:shadow-card-hover",
+      ].filter(Boolean).join(" ")}
     >
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Badge variant={match.status === "LIVE" ? "live" : match.status === "SCHEDULED" ? "upcoming" : "completed"}>
+          <Badge variant={statusVariant(match.status)}>
             {match.status}
           </Badge>
           {match.isDemo && <Badge className="text-[10px]">Demo</Badge>}
@@ -154,10 +172,10 @@ function MatchCard({ match }: { match: Match }) {
         <span className="text-[10px] font-mono text-text-muted">{match.slug}</span>
       </div>
       <div className="mb-3">
-        <div className="flex items-center gap-1 text-base font-bold text-text-primary">
-          <span className="truncate mr-1">{match.homeTeam.shortName}</span>
-          <span className="text-text-secondary">vs</span>
-          <span className="truncate ml-1">{match.awayTeam.shortName}</span>
+        <div className="flex items-center gap-1 text-sm font-semibold text-text-primary">
+          <span className="mr-1">{match.homeTeam.shortName}</span>
+          <span className="text-text-muted">vs</span>
+          <span className="ml-1 truncate">{match.awayTeam.shortName}</span>
         </div>
         <div className="text-xs text-text-secondary mt-1">
           {match.format} • Cycle {match.currentCycleNumber}

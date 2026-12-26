@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { matchesApi, predictionsApi, leaderboardApi } from "../../../lib/api";
-import { useWebSocket } from "../../../lib/websocket";
+import { useWebSocket, type ChatEvent } from "../../../lib/websocket";
 import { useAuth } from "../../../lib/auth";
-import { PREDICTION_BUCKETS } from "../../../types";
+import { PREDICTION_BUCKETS, type BallEvent } from "../../../types";
 import { ChatPanel } from "../components/ChatPanel";
 import { computeMatchState } from "../../../lib/match-utils";
 import { Button } from "../../../components/ui/button";
@@ -72,7 +72,7 @@ export function MatchCentrePage() {
   const { status: wsStatus, connected } = useWebSocket({
     matchId: matchId || "",
     since: 0,
-    onBall: (ball) => {
+    onBall: useCallback((ball: BallEvent) => {
       setFeedBalls((prev) => {
         if (prev.some((b) => b.seq === ball.seq)) return prev;
         const updated = [...prev, ball].sort((a, b) => a.seq - b.seq);
@@ -81,8 +81,8 @@ export function MatchCentrePage() {
       if (ballsRef.current) {
         ballsRef.current.scrollTop = ballsRef.current.scrollHeight;
       }
-    },
-    onChat: (chat) => {
+    }, []),
+    onChat: useCallback((chat: ChatEvent) => {
       const message = {
         id: chat.messageId,
         user: { id: chat.userId, name: chat.userName },
@@ -90,7 +90,7 @@ export function MatchCentrePage() {
         createdAt: chat.createdAt,
       };
       chatHandlerRef.current?.(message);
-    },
+    }, []),
     enabled: !!matchId,
   });
 
@@ -193,7 +193,9 @@ export function MatchCentrePage() {
               overs={state?.totalOvers ?? "0.0"}
               runRate={state?.runRate ?? "0.00"}
               inningsLabel={`Innings ${state?.currentInnings ?? 1}`}
-              live={liveOnAir}
+              status={match.status}
+              connected={connected}
+              hasData={state?.hasData ?? false}
               highlight={liveOnAir}
             />
           </div>
@@ -204,12 +206,15 @@ export function MatchCentrePage() {
             size="lg"
           />
         </div>
-        <div className="mt-6 flex items-center gap-6 text-xs text-text-muted">
-          <span>
-            <span className="font-numeric text-text-primary">{state?.innings.length ?? 0}</span>{" "}
-            innings
-          </span>
-          <span>Overs limit: {match.oversLimit}</span>
+        <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-text-muted">
+          <div className="flex items-center gap-3">
+            <span>
+              <span className="font-numeric text-text-primary">{state?.innings.length ?? 0}</span>{" "}
+              innings
+            </span>
+            <span>•</span>
+            <span>Overs limit: {match.oversLimit}</span>
+          </div>
           <span>{match.isDemo ? "Demo match — cycle history preserved" : "Official match"}</span>
           <button
             onClick={() => refetchBalls()}
@@ -225,9 +230,9 @@ export function MatchCentrePage() {
       </div>
 
       {/* Main content */}
-      <div className="grid lg:grid-cols-12 gap-8">
+      <div className="grid gap-8 xl:grid-cols-12">
         {/* Left: ball-by-ball feed */}
-        <div className="lg:col-span-8 min-w-0">
+        <div className="xl:col-span-8 min-w-0">
           <Card>
             <CardTitle className="mb-4">Ball by ball</CardTitle>
             <CardContent>
@@ -259,7 +264,7 @@ export function MatchCentrePage() {
         </div>
 
         {/* Right: innings stats, predictions, leaderboard, chat */}
-        <div className="lg:col-span-4 min-w-0">
+        <div className="xl:col-span-4 min-w-0">
           {/* Innings summaries */}
           {state?.innings.length ? (
             <Card className="mb-6">

@@ -32,6 +32,7 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
   const reconnectAttemptsRef = useRef(0);
   const maxReconnectAttempts = 10;
   const lastSeqRef = useRef(since);
+  const intentionalCloseRef = useRef(false);
 
   const onBallRef = useRef(onBall);
   onBallRef.current = onBall;
@@ -62,6 +63,10 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
       `${wsBase}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`,
     );
 
+    // A new connection attempt is intentional: clear any leftover intentional
+    // close flag so genuine disconnects on this socket still reconnect.
+    intentionalCloseRef.current = false;
+
     wsRef.current = ws;
 
     ws.onopen = () => {
@@ -87,6 +92,16 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
     };
 
     ws.onclose = () => {
+      // Ignore close events from superseded/stale socket instances (a previous
+      // connection that was replaced before its close event fired).
+      if (ws !== wsRef.current) return;
+
+      // Ignore closes triggered by intentional cleanup (unmount / disable /
+      // effect re-run) so teardown never schedules a reconnect.
+      if (intentionalCloseRef.current) {
+        intentionalCloseRef.current = false;
+        return;
+      }
       if (!enabled) {
         setStatus("closed");
         return;
@@ -108,6 +123,7 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
 
   useEffect(() => {
     if (!enabled) {
+      intentionalCloseRef.current = true;
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
@@ -121,12 +137,14 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
     }
     connect();
     return () => {
+      intentionalCloseRef.current = true;
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
       }
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
       }
     };
   }, [enabled, connect]);
