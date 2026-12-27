@@ -449,7 +449,10 @@ describe("DeliveryPersistenceService.persist", () => {
   });
 
   it("rolls back all state when outbox insert fails", async () => {
-    const locked = makeLockedOver();
+    const locked = makeLockedOver({
+      overLegalBalls: 5, // Next delivery completes the over (6th legal ball)
+      oversLimit: 20,
+    });
     db.setQueryRawResults([
       [locked],
       [{ id: "innings-1" }],
@@ -457,7 +460,7 @@ describe("DeliveryPersistenceService.persist", () => {
       [{ currentSeq: 1n }],
     ]);
 
-    // Make outboxEvent.create throw
+    // Make outboxEvent.create throw (triggered by over.completed event).
     const prisma = db.prisma as any;
     const originalCreate = prisma.outboxEvent.create;
     prisma.outboxEvent.create = async () => {
@@ -465,7 +468,7 @@ describe("DeliveryPersistenceService.persist", () => {
     };
 
     await expect(
-      service.persist(makeDeliveryInput({ batRuns: 4 })),
+      service.persist(makeDeliveryInput({ batRuns: 0 })),
     ).rejects.toThrow("outbox failure");
 
     // Restore
@@ -560,8 +563,8 @@ describe("DeliveryPersistenceService.persist", () => {
       (e) => e.eventType === "over.completed",
     );
     expect(overCompletedEvents).toHaveLength(0);
-    // delivery.committed should still be emitted
-    expect(db.outboxEvents).toHaveLength(1);
+    // No delivery.committed outbox event is emitted for ordinary deliveries.
+    expect(db.outboxEvents).toHaveLength(0);
   });
 
   it("does not emit duplicate over.completed when over already completed", async () => {

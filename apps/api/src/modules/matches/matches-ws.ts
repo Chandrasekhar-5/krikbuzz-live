@@ -32,6 +32,15 @@ export interface ChatEvent {
   createdAt: string;
 }
 
+export interface LeaderboardUpdatedEvent {
+  type: "leaderboard.updated";
+  matchId: string;
+  matchOverId: string;
+  actualRuns: number;
+  actualBucket: string;
+  settledPredictions: number;
+}
+
 interface ClientConnection {
   ws: WebSocket;
   matchId: string;
@@ -281,6 +290,27 @@ export class MatchWebSocketService {
     for (const client of this.clients) {
       if (client.matchId === matchId && client.ws.readyState === WebSocket.OPEN) {
         client.ws.send(payload);
+      }
+    }
+  }
+
+  /**
+   * Broadcasts a leaderboard.updated event to all WebSocket clients subscribed
+   * to the given match. Safe to call after the database transaction commits.
+   * Broadcast failures for individual clients are logged but do not throw.
+   */
+  broadcastLeaderboardUpdated(matchId: string, event: LeaderboardUpdatedEvent): void {
+    const payload = JSON.stringify(event);
+    for (const client of this.clients) {
+      if (client.matchId === matchId && client.ws.readyState === WebSocket.OPEN) {
+        try {
+          client.ws.send(payload);
+        } catch (error) {
+          console.error(
+            `Failed to broadcast leaderboard.updated to client ${client.matchId}:`,
+            error instanceof Error ? error.message : error,
+          );
+        }
       }
     }
   }

@@ -330,21 +330,9 @@ export class DeliveryPersistenceService {
         },
       });
 
-      // ---- Outbox event ----
-      await tx.outboxEvent.create({
-        data: {
-          matchId: input.matchId,
-          eventType: "delivery.committed",
-          aggregateId: delivery.id,
-          payload: {
-            deliveryId: delivery.id,
-            sequence: sequence.toString(),
-            cycleNumber: locked.currentCycleNumber,
-            inningsNumber: locked.inningsNumber,
-            overNumber: locked.overNumber,
-          },
-        },
-      });
+      // No delivery.committed outbox event is emitted. Delivery data is
+      // distributed through the WebSocket ball broadcast and the HTTP balls
+      // API; there is no outbox consumer for this event type.
 
       return {
         deliveryId: delivery.id,

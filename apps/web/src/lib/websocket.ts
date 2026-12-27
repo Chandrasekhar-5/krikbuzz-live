@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import type { BallEvent } from "../types";
+import type { BallEvent, LeaderboardUpdatedEvent } from "../types";
 
 export interface WebSocketState {
   status: "connecting" | "connected" | "reconnecting" | "offline" | "closed";
@@ -11,6 +11,7 @@ interface UseWebSocketOptions {
   since: number;
   onBall: (ball: BallEvent) => void;
   onChat?: (chat: ChatEvent) => void;
+  onLeaderboardUpdated?: (event: LeaderboardUpdatedEvent) => void;
   enabled: boolean;
 }
 
@@ -24,7 +25,19 @@ export interface ChatEvent {
   createdAt: string;
 }
 
-export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWebSocketOptions) {
+export function isLeaderboardUpdatedEvent(data: any): data is LeaderboardUpdatedEvent {
+  return !!(
+    data &&
+    data.type === "leaderboard.updated" &&
+    typeof data.matchId === "string" &&
+    typeof data.matchOverId === "string" &&
+    typeof data.actualRuns === "number" &&
+    typeof data.actualBucket === "string" &&
+    typeof data.settledPredictions === "number"
+  );
+}
+
+export function useWebSocket({ matchId, since, onBall, onChat, onLeaderboardUpdated, enabled }: UseWebSocketOptions) {
   const [status, setStatus] = useState<WebSocketState["status"]>("offline");
   const [lastSeq, setLastSeq] = useState(since);
   const wsRef = useRef<WebSocket | null>(null);
@@ -39,6 +52,9 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
 
   const onChatRef = useRef(onChat);
   onChatRef.current = onChat;
+
+  const onLeaderboardUpdatedRef = useRef(onLeaderboardUpdated);
+  onLeaderboardUpdatedRef.current = onLeaderboardUpdated;
 
   const connect = useCallback(() => {
     if (!enabled || wsRef.current?.readyState === WebSocket.OPEN) return;
@@ -85,6 +101,10 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
           onBallRef.current(ball);
         } else if (data.type === "chat" && onChatRef.current) {
           onChatRef.current(data as ChatEvent);
+        } else if (data.type === "leaderboard.updated" && onLeaderboardUpdatedRef.current) {
+          if (isLeaderboardUpdatedEvent(data)) {
+            onLeaderboardUpdatedRef.current(data);
+          }
         }
       } catch {
         // ignore malformed messages
@@ -119,7 +139,7 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
     ws.onerror = () => {
       ws.close();
     };
-  }, [enabled, matchId, since, onChat]);
+  }, [enabled, matchId, since, onChat, onLeaderboardUpdated]);
 
   useEffect(() => {
     if (!enabled) {

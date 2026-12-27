@@ -31,6 +31,18 @@ export function setChatBroadcast(
 }
 
 /**
+ * Optional leaderboard WebSocket broadcast callback. Set after the HTTP server
+ * and WebSocket service are created in server.ts.
+ */
+let leaderboardBroadcast: ((matchId: string, event: { type: string; matchId: string; matchOverId: string; actualRuns: number; actualBucket: string; settledPredictions: number }) => void) | undefined;
+
+export function setLeaderboardBroadcast(
+  fn: (matchId: string, event: { type: string; matchId: string; matchOverId: string; actualRuns: number; actualBucket: string; settledPredictions: number }) => void,
+): void {
+  leaderboardBroadcast = fn;
+}
+
+/**
  * Reads the allowed CORS origins from the environment.
  *
  * Returns `false` (no cross-origin access) when `CORS_ORIGIN` is not set,

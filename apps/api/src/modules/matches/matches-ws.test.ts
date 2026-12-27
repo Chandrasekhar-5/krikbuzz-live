@@ -493,6 +493,106 @@ describe("WebSocket match broadcast", () => {
     ws2.close();
   });
 
+  it("broadcasts leaderboard.updated to matching clients only", async () => {
+    const { port, server, wsService, matches } = await startWsServer();
+    matches.set("match-1", { id: "match-1" });
+    matches.set("match-2", { id: "match-2" });
+    servers.push(server);
+
+    const { ws: ws1, messages: messages1 } = await connectWs(port, "match-1");
+    const { ws: ws2, messages: messages2 } = await connectWs(port, "match-2");
+
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    wsService.broadcastLeaderboardUpdated("match-1", {
+      type: "leaderboard.updated",
+      matchId: "match-1",
+      matchOverId: "over-1",
+      actualRuns: 17,
+      actualBucket: "11+",
+      settledPredictions: 1,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const leaderboard1 = messages1.filter(
+      (m) => JSON.parse(m).type === "leaderboard.updated",
+    );
+    const leaderboard2 = messages2.filter(
+      (m) => JSON.parse(m).type === "leaderboard.updated",
+    );
+    expect(leaderboard1).toHaveLength(1);
+    expect(leaderboard2).toHaveLength(0);
+    expect(JSON.parse(leaderboard1[0]).actualRuns).toBe(17);
+    expect(JSON.parse(leaderboard1[0]).matchOverId).toBe("over-1");
+    ws1.close();
+    ws2.close();
+  });
+
+  it("skips closed WebSocket clients when broadcasting leaderboard.updated", async () => {
+    const { port, server, wsService, matches } = await startWsServer();
+    matches.set("match-1", { id: "match-1" });
+    servers.push(server);
+
+    const { ws, messages } = await connectWs(port, "match-1");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    ws.close();
+    await waitForClose(ws);
+
+    // Should not throw even though client is closed.
+    wsService.broadcastLeaderboardUpdated("match-1", {
+      type: "leaderboard.updated",
+      matchId: "match-1",
+      matchOverId: "over-1",
+      actualRuns: 5,
+      actualBucket: "0-5",
+      settledPredictions: 0,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const leaderboard = messages.filter(
+      (m) => JSON.parse(m).type === "leaderboard.updated",
+    );
+    expect(leaderboard).toHaveLength(0);
+  });
+
+  it("does not broadcast leaderboard.updated to clients on other matches", async () => {
+    const { port, server, wsService, matches } = await startWsServer();
+    matches.set("match-1", { id: "match-1" });
+    matches.set("match-2", { id: "match-2" });
+    servers.push(server);
+
+    const { ws: ws1, messages: messages1 } = await connectWs(port, "match-1");
+    const { ws: ws2, messages: messages2 } = await connectWs(port, "match-2");
+
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    wsService.broadcastLeaderboardUpdated("match-2", {
+      type: "leaderboard.updated",
+      matchId: "match-2",
+      matchOverId: "over-2",
+      actualRuns: 10,
+      actualBucket: "6-10",
+      settledPredictions: 2,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const leaderboard1 = messages1.filter(
+      (m) => JSON.parse(m).type === "leaderboard.updated",
+    );
+    const leaderboard2 = messages2.filter(
+      (m) => JSON.parse(m).type === "leaderboard.updated",
+    );
+    expect(leaderboard1).toHaveLength(0);
+    expect(leaderboard2).toHaveLength(1);
+    expect(JSON.parse(leaderboard2[0]).actualRuns).toBe(10);
+    ws1.close();
+    ws2.close();
+  });
+
   it("does not broadcast a chat message when persistence fails", async () => {
     const double = createPrismaDouble();
     double.matches.set("match-1", { id: "match-1" });

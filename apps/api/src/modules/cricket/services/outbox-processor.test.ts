@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import type { Prisma, PrismaClient } from "../../../../generated/prisma/client.js";
+import { PredictionBucket } from "../../../../generated/prisma/client.js";
 
 import { OutboxProcessor } from "./outbox-processor.js";
 import { PredictionSettlementService } from "./prediction.service.js";
@@ -316,5 +317,361 @@ describe("OutboxProcessor", () => {
     );
     expect(publishCalls2).toHaveLength(1);
     expect(db.executeRaw.mock.calls[db.executeRaw.mock.calls.length - 1][1]).toBe("event-1");
+  });
+
+  it("acknowledges leaderboard.updated without calling settle", async () => {
+    (processor as any).running = true;
+    db.queryRaw.mockResolvedValue([
+      makeEvent({ eventType: "leaderboard.updated", payload: { matchOverId: "over-1" } }),
+    ]);
+
+    await (processor as any).processCycle();
+
+    // Settlement must NOT be re-run; its data was already committed.
+    expect(settlements.settle).not.toHaveBeenCalled();
+
+    // Event is marked published.
+    expect(db.executeRaw).toHaveBeenCalledTimes(1);
+    const publishCall = String(db.executeRaw.mock.calls[0][0]);
+    expect(publishCall).toContain("publishedAt");
+    expect(db.executeRaw.mock.calls[0][1]).toBe("event-1");
+  });
+
+  it("does not double-publish a leaderboard.updated event on reprocessing", async () => {
+    (processor as any).running = true;
+    db.queryRaw.mockResolvedValue([
+      makeEvent({ eventType: "leaderboard.updated", payload: { matchOverId: "over-1" } }),
+    ]);
+
+    // First processing: acknowledge and publish.
+    await (processor as any).processCycle();
+    expect(db.executeRaw).toHaveBeenCalledTimes(1);
+
+    // Second processing of the same event ID (simulating a reprocessing
+    // attempt). The WHERE publishedAt IS NULL guard prevents a double publish.
+    await (processor as any).processCycle();
+    expect(db.executeRaw).toHaveBeenCalledTimes(2);
+    expect(settlements.settle).not.toHaveBeenCalled();
+  });
+
+  it("over.completed settlement behavior is unchanged by leaderboard.updated handler", async () => {
+    (processor as any).running = true;
+    settlements.settle.mockResolvedValue({
+      alreadySettled: false,
+      actualRuns: 17,
+      settledPredictions: 1,
+    });
+    db.queryRaw.mockResolvedValue([
+      makeEvent({ eventType: "over.completed", payload: { matchOverId: "over-1" } }),
+    ]);
+
+    await (processor as any).processCycle();
+
+    expect(settlements.settle).toHaveBeenCalledTimes(1);
+    expect(settlements.settle).toHaveBeenCalledWith(
+      { matchId: "match-1", matchOverId: "over-1" },
+      expect.any(Object),
+    );
+
+    // Event is marked published.
+    expect(db.executeRaw).toHaveBeenCalledTimes(1);
+    const publishCall = String(db.executeRaw.mock.calls[0][0]);
+    expect(publishCall).toContain("publishedAt");
+    expect(db.executeRaw.mock.calls[0][1]).toBe("event-1");
+  });
+
+  it("does not broadcast leaderboard notification from over.completed directly (avoids duplicates)", async () => {
+    const onLeaderboardUpdated = vi.fn();
+    const processorWithCallback = new OutboxProcessor(
+      db.prisma as unknown as PrismaClient,
+      settlements as unknown as PredictionSettlementService,
+      { pollIntervalMs: 10, batchSize: 25, onLeaderboardUpdated },
+    );
+    (processorWithCallback as any).running = true;
+
+    settlements.settle.mockResolvedValue({
+      alreadySettled: false,
+      actualRuns: 17,
+      settledPredictions: 1,
+    });
+    db.queryRaw.mockResolvedValue([
+      makeEvent({ eventType: "over.completed", payload: { matchOverId: "over-1" } }),
+    ]);
+
+    await (processorWithCallback as any).processCycle();
+
+    expect(settlements.settle).toHaveBeenCalledTimes(1);
+    expect(onLeaderboardUpdated).not.toHaveBeenCalled();
+
+    expect(db.executeRaw).toHaveBeenCalledTimes(1);
+    const publishCall = String(db.executeRaw.mock.calls[0][0]);
+    expect(publishCall).toContain("publishedAt");
+
+    await processorWithCallback.stop().catch(() => undefined);
+  });
+
+  it("broadcasts leaderboard.updated exactly once across over.completed + subsequent processing", async () => {
+    const onLeaderboardUpdated = vi.fn();
+    const processorWithCallback = new OutboxProcessor(
+      db.prisma as unknown as PrismaClient,
+      settlements as unknown as PredictionSettlementService,
+      { pollIntervalMs: 10, batchSize: 25, onLeaderboardUpdated },
+    );
+    (processorWithCallback as any).running = true;
+
+    settlements.settle.mockResolvedValue({
+      alreadySettled: false,
+      actualRuns: 17,
+      settledPredictions: 1,
+    });
+
+    db.queryRaw.mockResolvedValue([
+      makeEvent({ eventType: "over.completed", payload: { matchOverId: "over-1" } }),
+    ]);
+
+    await (processorWithCallback as any).processCycle();
+
+    expect(settlements.settle).toHaveBeenCalledTimes(1);
+    expect(onLeaderboardUpdated).not.toHaveBeenCalled();
+
+    db.queryRaw.mockResolvedValue([
+      makeEvent({
+        eventType: "leaderboard.updated",
+        payload: { matchOverId: "over-1", actualRuns: 17, actualBucket: "11+", settledPredictions: 1 },
+      }),
+    ]);
+
+    await (processorWithCallback as any).processCycle();
+
+    expect(settlements.settle).toHaveBeenCalledTimes(1);
+    expect(onLeaderboardUpdated).toHaveBeenCalledTimes(1);
+    expect(onLeaderboardUpdated).toHaveBeenCalledWith({
+      matchId: "match-1",
+      matchOverId: "over-1",
+      actualRuns: 17,
+      actualBucket: "11+",
+      settledPredictions: 1,
+    });
+
+    await processorWithCallback.stop().catch(() => undefined);
+  });
+
+  it("failed settlement produces no leaderboard notification", async () => {
+    const onLeaderboardUpdated = vi.fn();
+    const processorWithCallback = new OutboxProcessor(
+      db.prisma as unknown as PrismaClient,
+      settlements as unknown as PredictionSettlementService,
+      { pollIntervalMs: 10, batchSize: 25, onLeaderboardUpdated },
+    );
+    (processorWithCallback as any).running = true;
+
+    settlements.settle.mockRejectedValue(new Error("settlement failure"));
+    db.queryRaw.mockResolvedValue([
+      makeEvent({ eventType: "over.completed", payload: { matchOverId: "over-1" } }),
+    ]);
+
+    // Settlement failure is caught internally; processCycle does not reject.
+    await (processorWithCallback as any).processCycle();
+
+    // No broadcast callback since settlement failed.
+    expect(onLeaderboardUpdated).not.toHaveBeenCalled();
+
+    // Event stays unpublished (retry metadata written instead).
+    const publishCalls = db.executeRaw.mock.calls.filter(
+      (c: any[]) => String(c[0]).includes("publishedAt"),
+    );
+    expect(publishCalls).toHaveLength(0);
+
+    await processorWithCallback.stop().catch(() => undefined);
+  });
+
+  it("failed transaction produces no leaderboard notification", async () => {
+    const onLeaderboardUpdated = vi.fn();
+    const processorWithCallback = new OutboxProcessor(
+      db.prisma as unknown as PrismaClient,
+      settlements as unknown as PredictionSettlementService,
+      { pollIntervalMs: 10, batchSize: 25, onLeaderboardUpdated },
+    );
+    (processorWithCallback as any).running = true;
+
+    const txError = new Error("database connection lost");
+    db.transaction.mockImplementationOnce(async (callback: any) => {
+      await callback({ $queryRaw: db.queryRaw, $executeRaw: db.executeRaw });
+      throw txError;
+    });
+    db.queryRaw.mockResolvedValue([
+      makeEvent({ eventType: "over.completed", payload: { matchOverId: "over-1" } }),
+    ]);
+
+    await expect(
+      (processorWithCallback as any).processCycle(),
+    ).rejects.toThrow("database connection lost");
+
+    expect(onLeaderboardUpdated).not.toHaveBeenCalled();
+
+    await processorWithCallback.stop().catch(() => undefined);
+  });
+
+  it("unsupported event types still fail safely and are not published", async () => {
+    (processor as any).running = true;
+    db.queryRaw.mockResolvedValue([makeEvent({ eventType: "weird.event" })]);
+
+    await (processor as any).processCycle();
+
+    expect(settlements.settle).not.toHaveBeenCalled();
+    expect(db.executeRaw).toHaveBeenCalledTimes(1);
+    const failureCall = String(db.executeRaw.mock.calls[0][0]);
+    expect(failureCall).toContain("attemptCount");
+    expect(failureCall).toContain("lastError");
+    expect(failureCall).not.toContain("publishedAt");
+  });
+
+  it("invokes onLeaderboardUpdated after transaction commits with correct payload", async () => {
+    const onLeaderboardUpdated = vi.fn();
+    const processorWithCallback = new OutboxProcessor(
+      db.prisma as unknown as PrismaClient,
+      settlements as unknown as PredictionSettlementService,
+      { pollIntervalMs: 10, batchSize: 25, onLeaderboardUpdated },
+    );
+    (processorWithCallback as any).running = true;
+
+    // Process the leaderboard.updated event that settlement created.
+    db.queryRaw.mockResolvedValue([
+      makeEvent({
+        eventType: "leaderboard.updated",
+        payload: { matchOverId: "over-1", actualRuns: 17, actualBucket: PredictionBucket.ELEVEN_PLUS, settledPredictions: 1 },
+      }),
+    ]);
+
+    await (processorWithCallback as any).processCycle();
+
+    // Settlement must NOT be re-run.
+    expect(settlements.settle).not.toHaveBeenCalled();
+
+    // Callback was invoked after commit with correct payload.
+    expect(onLeaderboardUpdated).toHaveBeenCalledTimes(1);
+    expect(onLeaderboardUpdated).toHaveBeenCalledWith({
+      matchId: "match-1",
+      matchOverId: "over-1",
+      actualRuns: 17,
+      actualBucket: PredictionBucket.ELEVEN_PLUS,
+      settledPredictions: 1,
+    });
+
+    await processorWithCallback.stop().catch(() => undefined);
+  });
+
+  it("does not invoke onLeaderboardUpdated when transaction fails", async () => {
+    const onLeaderboardUpdated = vi.fn();
+    const processorWithCallback = new OutboxProcessor(
+      db.prisma as unknown as PrismaClient,
+      settlements as unknown as PredictionSettlementService,
+      { pollIntervalMs: 10, batchSize: 25, onLeaderboardUpdated },
+    );
+    (processorWithCallback as any).running = true;
+
+    // Transaction throws after settle but before commit.
+    const txError = new Error("database connection lost");
+    db.transaction.mockImplementationOnce(async (callback: any) => {
+      // Simulate settle being called inside tx, then tx throws.
+      settlements.settle.mockResolvedValue({
+        alreadySettled: false,
+        actualRuns: 17,
+        settledPredictions: 1,
+      });
+      await callback({ $queryRaw: db.queryRaw, $executeRaw: db.executeRaw });
+      throw txError;
+    });
+    db.queryRaw.mockResolvedValue([
+      makeEvent({
+        eventType: "over.completed",
+        payload: { matchOverId: "over-1" },
+      }),
+    ]);
+
+    await expect(
+      (processorWithCallback as any).processCycle(),
+    ).rejects.toThrow("database connection lost");
+
+    // Callback was NOT invoked because transaction failed.
+    expect(onLeaderboardUpdated).not.toHaveBeenCalled();
+
+    await processorWithCallback.stop().catch(() => undefined);
+  });
+
+  it("broadcast callback failure does not undo settlement or crash processor", async () => {
+    const onLeaderboardUpdated = vi.fn(() => {
+      throw new Error("broadcast failure");
+    });
+    const processorWithCallback = new OutboxProcessor(
+      db.prisma as unknown as PrismaClient,
+      settlements as unknown as PredictionSettlementService,
+      { pollIntervalMs: 10, batchSize: 25, onLeaderboardUpdated },
+    );
+    (processorWithCallback as any).running = true;
+
+    // Process a leaderboard.updated event (settlement already committed its data).
+    db.queryRaw.mockResolvedValue([
+      makeEvent({
+        eventType: "leaderboard.updated",
+        payload: { matchOverId: "over-1", actualRuns: 17, actualBucket: PredictionBucket.ELEVEN_PLUS, settledPredictions: 1 },
+      }),
+    ]);
+
+    // Should not throw even though callback fails.
+    await (processorWithCallback as any).processCycle();
+
+    // Settlement was NOT called again (leaderboard.updated acknowledges only).
+    expect(settlements.settle).not.toHaveBeenCalled();
+
+    // Callback was invoked but failure was caught and logged.
+    expect(onLeaderboardUpdated).toHaveBeenCalledTimes(1);
+
+    // Event was still marked published (transaction committed).
+    expect(db.executeRaw).toHaveBeenCalledTimes(1);
+    const publishCall = String(db.executeRaw.mock.calls[0][0]);
+    expect(publishCall).toContain("publishedAt");
+
+    await processorWithCallback.stop().catch(() => undefined);
+  });
+
+  it("invokes onLeaderboardUpdated for leaderboard.updated events too", async () => {
+    const onLeaderboardUpdated = vi.fn();
+    const processorWithCallback = new OutboxProcessor(
+      db.prisma as unknown as PrismaClient,
+      settlements as unknown as PredictionSettlementService,
+      { pollIntervalMs: 10, batchSize: 25, onLeaderboardUpdated },
+    );
+    (processorWithCallback as any).running = true;
+
+    db.queryRaw.mockResolvedValue([
+      makeEvent({
+        eventType: "leaderboard.updated",
+        payload: { matchOverId: "over-1", actualRuns: 12, actualBucket: PredictionBucket.ELEVEN_PLUS, settledPredictions: 2 },
+      }),
+    ]);
+
+    await (processorWithCallback as any).processCycle();
+
+    // Settlement must NOT be re-run.
+    expect(settlements.settle).not.toHaveBeenCalled();
+
+    // Callback was invoked with event payload.
+    expect(onLeaderboardUpdated).toHaveBeenCalledTimes(1);
+    expect(onLeaderboardUpdated).toHaveBeenCalledWith({
+      matchId: "match-1",
+      matchOverId: "over-1",
+      actualRuns: 12,
+      actualBucket: PredictionBucket.ELEVEN_PLUS,
+      settledPredictions: 2,
+    });
+
+    // Event is marked published.
+    expect(db.executeRaw).toHaveBeenCalledTimes(1);
+    const publishCall = String(db.executeRaw.mock.calls[0][0]);
+    expect(publishCall).toContain("publishedAt");
+    expect(db.executeRaw.mock.calls[0][1]).toBe("event-1");
+
+    await processorWithCallback.stop().catch(() => undefined);
   });
 });

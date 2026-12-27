@@ -56,6 +56,15 @@ export const PREDICTION_BUCKETS: PredictionBucket[] = [
   { value: "11+", label: "11+" },
 ];
 
+export interface LeaderboardUpdatedEvent {
+  type: "leaderboard.updated";
+  matchId: string;
+  matchOverId: string;
+  actualRuns: number;
+  actualBucket: string;
+  settledPredictions: number;
+}
+
 export function formatOvers(legalBalls: number): string {
   const completed = Math.floor(legalBalls / 6);
   const remaining = legalBalls % 6;
