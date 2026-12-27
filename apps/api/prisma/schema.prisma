@@ -102,6 +102,9 @@ model Player {
   nonStrikerDeliveries Delivery[] @relation("NonStriker")
   bowledDeliveries   Delivery[]   @relation("Bowler")
   dismissals         Delivery[]   @relation("DismissedPlayer")
+  inningsAsStriker     Innings[]   @relation("InningsCurrentStriker")
+  inningsAsNonStriker  Innings[]   @relation("InningsCurrentNonStriker")
+  inningsLastOverBowled Innings[] @relation("InningsLastOverBowler")
 
   @@index([teamId])
   @@unique([name, teamId])
@@ -177,6 +180,12 @@ model Innings {
   status        InningsStatus @default(PENDING)
   createdAt     DateTime      @default(now()) @db.Timestamptz(6)
   completedAt   DateTime?     @db.Timestamptz(6)
+  currentStrikerId     String?   @db.Uuid
+  currentNonStrikerId  String?   @db.Uuid
+  lastOverBowlerId     String?   @db.Uuid
+  currentStriker     Player?   @relation("InningsCurrentStriker", fields: [currentStrikerId], references: [id])
+  currentNonStriker  Player?   @relation("InningsCurrentNonStriker", fields: [currentNonStrikerId], references: [id])
+  lastOverBowler     Player?   @relation("InningsLastOverBowler", fields: [lastOverBowlerId], references: [id])
   cycle         MatchCycle    @relation(fields: [cycleId], references: [id], onDelete: Restrict)
   battingTeam   Team          @relation("BattingTeam", fields: [battingTeamId], references: [id], onDelete: Restrict)
   bowlingTeam   Team          @relation("BowlingTeam", fields: [bowlingTeamId], references: [id], onDelete: Restrict)

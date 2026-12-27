@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import type { BallEvent } from "../types";
+import type { BallEvent, LeaderboardUpdatedEvent } from "../types";
 
 export interface WebSocketState {
   status: "connecting" | "connected" | "reconnecting" | "offline" | "closed";
@@ -11,6 +11,7 @@ interface UseWebSocketOptions {
   since: number;
   onBall: (ball: BallEvent) => void;
   onChat?: (chat: ChatEvent) => void;
+  onLeaderboardUpdated?: (event: LeaderboardUpdatedEvent) => void;
   enabled: boolean;
 }
 
@@ -24,7 +25,57 @@ export interface ChatEvent {
   createdAt: string;
 }
 
-export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWebSocketOptions) {
+export function isLeaderboardUpdatedEvent(data: any): data is LeaderboardUpdatedEvent {
+  return !!(
+    data &&
+    data.type === "leaderboard.updated" &&
+    typeof data.matchId === "string" &&
+    typeof data.matchOverId === "string" &&
+    typeof data.actualRuns === "number" &&
+    typeof data.actualBucket === "string" &&
+    typeof data.settledPredictions === "number"
+  );
+}
+
+interface ViteEnv {
+  PROD?: boolean | string;
+  VITE_WS_BASE?: string;
+  VITE_API_BASE?: string;
+}
+
+/**
+ * Builds the WebSocket base URL from configuration.
+ *
+ * In production, `VITE_API_BASE` (or `VITE_WS_BASE`) is required. We never
+ * fall back to the page origin, because that would point the socket at the
+ * frontend host (e.g. Vercel) instead of the deployed Render API. When
+ * required configuration is missing, we throw so the deployment error is
+ * obvious rather than silent.
+ */
+export function buildWebSocketBase(
+  env: ViteEnv = import.meta.env as unknown as ViteEnv,
+): string {
+  const configured = env.VITE_WS_BASE;
+  if (configured) return configured;
+
+  const isProd = env.PROD === true || env.PROD === "true";
+  if (isProd) {
+    const apiOrigin = env.VITE_API_BASE;
+    if (!apiOrigin) {
+      throw new Error(
+        "VITE_API_BASE is required in production to build the WebSocket URL. " +
+          "Set VITE_API_BASE (or VITE_WS_BASE) to the deployed API origin.",
+      );
+    }
+    const url = new URL(apiOrigin);
+    return `${url.protocol.replace(/^http/, "ws")}//${url.host}`;
+  }
+
+  // Local development default.
+  return "ws://localhost:3000";
+}
+
+export function useWebSocket({ matchId, since, onBall, onChat, onLeaderboardUpdated, enabled }: UseWebSocketOptions) {
   const [status, setStatus] = useState<WebSocketState["status"]>("offline");
   const [lastSeq, setLastSeq] = useState(since);
   const wsRef = useRef<WebSocket | null>(null);
@@ -40,24 +91,15 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
   const onChatRef = useRef(onChat);
   onChatRef.current = onChat;
 
+  const onLeaderboardUpdatedRef = useRef(onLeaderboardUpdated);
+  onLeaderboardUpdatedRef.current = onLeaderboardUpdated;
+
   const connect = useCallback(() => {
     if (!enabled || wsRef.current?.readyState === WebSocket.OPEN) return;
 
     setStatus("connecting");
 
-    const wsBase = (() => {
-      const configured = import.meta.env.VITE_WS_BASE;
-      if (configured) return configured;
-      if (import.meta.env.PROD) {
-        // In production, derive a secure wss:// URL from the configured API
-        // origin (or the current location) so we never fall back to localhost.
-        const apiOrigin = import.meta.env.VITE_API_BASE ?? window.location.origin;
-        const url = new URL(apiOrigin);
-        return `${url.protocol.replace(/^http/, "ws")}//${url.host}`;
-      }
-      // Local development default.
-      return "ws://localhost:3000";
-    })();
+    const wsBase = buildWebSocketBase();
 
     const ws = new WebSocket(
       `${wsBase}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`,
@@ -85,6 +127,10 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
           onBallRef.current(ball);
         } else if (data.type === "chat" && onChatRef.current) {
           onChatRef.current(data as ChatEvent);
+        } else if (data.type === "leaderboard.updated" && onLeaderboardUpdatedRef.current) {
+          if (isLeaderboardUpdatedEvent(data)) {
+            onLeaderboardUpdatedRef.current(data);
+          }
         }
       } catch {
         // ignore malformed messages
@@ -119,7 +165,7 @@ export function useWebSocket({ matchId, since, onBall, onChat, enabled }: UseWeb
     ws.onerror = () => {
       ws.close();
     };
-  }, [enabled, matchId, since, onChat]);
+  }, [enabled, matchId, since, onChat, onLeaderboardUpdated]);
 
   useEffect(() => {
     if (!enabled) {

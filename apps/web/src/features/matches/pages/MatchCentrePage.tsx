@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { matchesApi, predictionsApi, leaderboardApi } from "../../../lib/api";
 import { useWebSocket, type ChatEvent } from "../../../lib/websocket";
 import { useAuth } from "../../../lib/auth";
@@ -36,6 +36,8 @@ export function MatchCentrePage() {
   });
 
   const match = matchId ? (matches ?? []).find((m) => m.id === matchId) : undefined;
+
+  const queryClient = useQueryClient();
 
   const { data: apiBalls, isLoading: ballsLoading, refetch: refetchBalls } =
     useQuery({
@@ -91,6 +93,14 @@ export function MatchCentrePage() {
       };
       chatHandlerRef.current?.(message);
     }, []),
+    onLeaderboardUpdated: useCallback(
+      (event: { type: string; matchId: string; matchOverId: string; actualRuns: number; actualBucket: string; settledPredictions: number }) => {
+        if (event.matchId === matchId) {
+          queryClient.invalidateQueries({ queryKey: ["match-leaderboard", matchId] });
+        }
+      },
+      [matchId, queryClient],
+    ),
     enabled: !!matchId,
   });
 

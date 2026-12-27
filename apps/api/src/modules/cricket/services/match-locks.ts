@@ -19,6 +19,9 @@ export interface LockedCurrentOver {
   inningsWickets: number;
   inningsLegalBalls: number;
   targetRuns: number | null;
+  currentStrikerId: string | null;
+  currentNonStrikerId: string | null;
+  lastOverBowlerId: string | null;
   battingTeamId: string;
   bowlingTeamId: string;
   overId: string;
@@ -54,6 +57,9 @@ export async function lockCurrentMatchOver(
       i."wickets" AS "inningsWickets",
       i."legalBalls" AS "inningsLegalBalls",
       i."targetRuns",
+      i."currentStrikerId",
+      i."currentNonStrikerId",
+      i."lastOverBowlerId",
       i."battingTeamId",
       i."bowlingTeamId",
       mo."id" AS "overId",
