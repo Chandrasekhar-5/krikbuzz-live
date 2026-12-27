@@ -88,17 +88,20 @@ export interface SettlementResult {
 export class PredictionSettlementService {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async settle(input: SettleMatchOverInput): Promise<SettlementResult> {
-    return this.prisma.$transaction(async (tx) => {
+  async settle(
+    input: SettleMatchOverInput,
+    tx?: Prisma.TransactionClient,
+  ): Promise<SettlementResult> {
+    const run = async (txClient: Prisma.TransactionClient): Promise<SettlementResult> => {
       // Lock the exact over before reading deliveries or predictions.
-      const over = await this.lockCompletedOver(tx, input);
-      await this.lockMatch(tx, input.matchId);
+      const over = await this.lockCompletedOver(txClient, input);
+      await this.lockMatch(txClient, input.matchId);
 
       if (over.status !== MatchOverStatus.COMPLETED) {
         throw new PersistenceError("CONFLICT", "Only completed overs can be settled.");
       }
 
-      const totals = await tx.$queryRaw<{ actualRuns: number }[]>`
+      const totals = await txClient.$queryRaw<{ actualRuns: number }[]>`
         SELECT COALESCE(SUM("totalRuns"), 0)::integer AS "actualRuns"
         FROM "Delivery"
         WHERE "overId" = ${input.matchOverId}::uuid
@@ -106,7 +109,7 @@ export class PredictionSettlementService {
       const actualRuns = totals[0]?.actualRuns ?? 0;
       const actualBucket = bucketForRuns(actualRuns);
 
-      const predictions = await tx.prediction.findMany({
+      const predictions = await txClient.prediction.findMany({
         where: { matchOverId: input.matchOverId },
         include: { settlement: true },
       });
@@ -124,7 +127,7 @@ export class PredictionSettlementService {
       const settledAt = new Date();
       for (const prediction of predictions) {
         const pointsAwarded = predictionPoints(prediction.predictedBucket, actualBucket);
-        await tx.predictionSettlement.create({
+        await txClient.predictionSettlement.create({
           data: {
             predictionId: prediction.id,
             actualBucket,
@@ -133,13 +136,13 @@ export class PredictionSettlementService {
             settledAt,
           },
         });
-        await tx.prediction.update({
+        await txClient.prediction.update({
           where: { id: prediction.id },
           data: { status: PredictionStatus.SETTLED, pointsAwarded, settledAt },
         });
       }
 
-      await tx.outboxEvent.create({
+      await txClient.outboxEvent.create({
         data: {
           matchId: input.matchId,
           eventType: "leaderboard.updated",
@@ -158,7 +161,12 @@ export class PredictionSettlementService {
         actualRuns,
         settledPredictions: predictions.length,
       };
-    });
+    };
+
+    if (tx) {
+      return run(tx);
+    }
+    return this.prisma.$transaction(run);
   }
 
   private async lockCompletedOver(
