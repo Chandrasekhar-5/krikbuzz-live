@@ -37,6 +37,44 @@ export function isLeaderboardUpdatedEvent(data: any): data is LeaderboardUpdated
   );
 }
 
+interface ViteEnv {
+  PROD?: boolean | string;
+  VITE_WS_BASE?: string;
+  VITE_API_BASE?: string;
+}
+
+/**
+ * Builds the WebSocket base URL from configuration.
+ *
+ * In production, `VITE_API_BASE` (or `VITE_WS_BASE`) is required. We never
+ * fall back to the page origin, because that would point the socket at the
+ * frontend host (e.g. Vercel) instead of the deployed Render API. When
+ * required configuration is missing, we throw so the deployment error is
+ * obvious rather than silent.
+ */
+export function buildWebSocketBase(
+  env: ViteEnv = import.meta.env as unknown as ViteEnv,
+): string {
+  const configured = env.VITE_WS_BASE;
+  if (configured) return configured;
+
+  const isProd = env.PROD === true || env.PROD === "true";
+  if (isProd) {
+    const apiOrigin = env.VITE_API_BASE;
+    if (!apiOrigin) {
+      throw new Error(
+        "VITE_API_BASE is required in production to build the WebSocket URL. " +
+          "Set VITE_API_BASE (or VITE_WS_BASE) to the deployed API origin.",
+      );
+    }
+    const url = new URL(apiOrigin);
+    return `${url.protocol.replace(/^http/, "ws")}//${url.host}`;
+  }
+
+  // Local development default.
+  return "ws://localhost:3000";
+}
+
 export function useWebSocket({ matchId, since, onBall, onChat, onLeaderboardUpdated, enabled }: UseWebSocketOptions) {
   const [status, setStatus] = useState<WebSocketState["status"]>("offline");
   const [lastSeq, setLastSeq] = useState(since);
@@ -61,19 +99,7 @@ export function useWebSocket({ matchId, since, onBall, onChat, onLeaderboardUpda
 
     setStatus("connecting");
 
-    const wsBase = (() => {
-      const configured = import.meta.env.VITE_WS_BASE;
-      if (configured) return configured;
-      if (import.meta.env.PROD) {
-        // In production, derive a secure wss:// URL from the configured API
-        // origin (or the current location) so we never fall back to localhost.
-        const apiOrigin = import.meta.env.VITE_API_BASE ?? window.location.origin;
-        const url = new URL(apiOrigin);
-        return `${url.protocol.replace(/^http/, "ws")}//${url.host}`;
-      }
-      // Local development default.
-      return "ws://localhost:3000";
-    })();
+    const wsBase = buildWebSocketBase();
 
     const ws = new WebSocket(
       `${wsBase}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`,

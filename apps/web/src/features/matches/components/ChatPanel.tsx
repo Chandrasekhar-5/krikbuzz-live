@@ -41,24 +41,40 @@ export function ChatPanel({ matchId, onNewMessage }: ChatPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [cursor, setCursor] = useState<string | undefined>();
+  const [loadError, setLoadError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const loadMessages = useCallback(async () => {
-    const page = await chatApi.history(matchId, { cursor, limit: 50 });
-    if (cursor === undefined) {
-      setMessages(page.messages);
-    } else {
-      // Older messages (from cursor pagination) must be prepended so the
-      // combined list stays in chronological order (oldest first).
-      setMessages((prev) => [...page.messages, ...prev]);
+    try {
+      const page = await chatApi.history(matchId, { cursor, limit: 50 });
+      if (cursor === undefined) {
+        setMessages(page.messages);
+      } else {
+        // Older messages (from cursor pagination) must be prepended so the
+        // combined list stays in chronological order (oldest first).
+        setMessages((prev) => [...page.messages, ...prev]);
+      }
+      setCursor(page.nextCursor);
+      setLoadError(null);
+    } catch (err: any) {
+      if (err?.status === 401) {
+        setLoadError("Log in to view match chat.");
+      } else {
+        setLoadError("Failed to load messages. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
-    setCursor(page.nextCursor);
-    setLoading(false);
   }, [matchId, cursor]);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      setLoadError("Log in to join the chat.");
+      return;
+    }
     loadMessages();
-  }, [matchId, loadMessages]);
+  }, [matchId, loadMessages, isAuthenticated]);
 
   const scrollToBottom = useCallback(() => {
     if (messagesEndRef.current) {
@@ -130,6 +146,10 @@ export function ChatPanel({ matchId, onNewMessage }: ChatPanelProps) {
         {loading ? (
           <div className="text-center py-8 text-text-secondary">
             Loading messages…
+          </div>
+        ) : loadError ? (
+          <div className="text-center py-8 text-text-secondary">
+            {loadError}
           </div>
         ) : messages.length === 0 ? (
           <div className="text-center py-8 text-text-secondary">
